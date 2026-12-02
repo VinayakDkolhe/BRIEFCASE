@@ -2023,24 +2023,35 @@ textarea::placeholder {
 
 /* Page display toggles */
 html[data-page="workspace"] .guide-section,
-html[data-page="workspace"] .aid-section {
+html[data-page="workspace"] .aid-section,
+html[data-page="workspace"] .cases-section {
   display: none !important;
 }
 
 html[data-page="guide"] .hero,
 html[data-page="guide"] .workspace,
-html[data-page="guide"] .aid-section {
+html[data-page="guide"] .aid-section,
+html[data-page="guide"] .cases-section {
   display: none !important;
 }
 
 html[data-page="legal-aid"] .hero,
 html[data-page="legal-aid"] .workspace,
-html[data-page="legal-aid"] .guide-section {
+html[data-page="legal-aid"] .guide-section,
+html[data-page="legal-aid"] .cases-section {
+  display: none !important;
+}
+
+html[data-page="cases"] .hero,
+html[data-page="cases"] .workspace,
+html[data-page="cases"] .guide-section,
+html[data-page="cases"] .aid-section {
   display: none !important;
 }
 
 .guide-section,
-.aid-section {
+.aid-section,
+.cases-section {
   padding: 48px 0 36px;
   border-top: none;
 }
@@ -3038,5 +3049,302 @@ html[data-page="legal-aid"] .guide-section {
 
   .translation-card {
     display: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Accounts and saved cases
+   -------------------------------------------------------------------------- */
+
+.account-chip {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+}
+
+.account-chip:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.account-chip.is-signed-in {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.cases-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.auth-panel,
+.cases-list-panel {
+  padding: 22px;
+}
+
+.auth-panel .field {
+  margin-top: 14px;
+}
+
+.auth-panel .button.primary {
+  margin-top: 12px;
+}
+
+#auth-code-step {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+#auth-code-step .field {
+  margin-top: 0;
+}
+
+.auth-hello {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cases-empty {
+  padding: 22px 4px 10px;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.cases-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.case-row {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+  padding: 12px 14px;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.case-row:hover {
+  border-color: var(--rule-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lift);
+}
+
+.case-row.is-active {
+  border-color: var(--stamp);
+  box-shadow: inset 3px 0 0 var(--stamp);
+}
+
+.case-row-title {
+  display: block;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.case-row-meta {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+}
+
+.case-row-preview {
+  display: block;
+  margin-top: 7px;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.case-detail-panel {
+  margin-top: 20px;
+  padding: 24px;
+}
+
+.case-detail-head {
+  align-items: flex-start;
+}
+
+.case-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.case-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.case-detail-grid .card {
+  padding: 18px;
+}
+
+.case-detail-grid h4,
+.case-analysis h4 {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.case-deadlines,
+.case-documents,
+.case-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.case-deadline-item,
+.case-doc-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.case-deadline-item.is-done {
+  opacity: 0.62;
+}
+
+.case-deadline-item.is-done .case-deadline-label {
+  text-decoration: line-through;
+}
+
+.case-deadline-label {
+  display: block;
+  font-weight: 600;
+}
+
+.case-deadline-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: 0.7rem;
+}
+
+.case-deadline-toggle {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ok);
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.case-deadline-item.is-done .case-deadline-toggle {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.case-doc-item a {
+  color: var(--stamp);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.case-doc-item a:hover {
+  text-decoration: underline;
+}
+
+.case-doc-status {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-muted);
+  font-size: 0.68rem;
+}
+
+.case-analysis {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.case-analysis .summary-body {
+  margin: 0 0 12px;
+}
+
+.case-steps li {
+  padding: 8px 10px;
+  border-left: 2px solid var(--gold);
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.case-audio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.case-audio-row audio {
+  width: 100%;
+  max-width: 420px;
+}
+
+.button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.button.danger:hover {
+  background: var(--danger-soft);
+}
+
+@media (max-width: 860px) {
+  .cases-grid,
+  .case-detail-grid {
+    grid-template-columns: 1fr;
   }
 }

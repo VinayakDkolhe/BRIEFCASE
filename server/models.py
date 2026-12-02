@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -294,6 +294,145 @@ class LegalAidResponse(BaseModel):
     eligibility: list[str]
     documents: list[str]
     application_steps: list[str]
+
+
+# ---------------------------------------------------------------------------
+# Accounts and phone OTP
+# ---------------------------------------------------------------------------
+
+
+class OtpRequest(StrictModel):
+    phone: str = Field(min_length=10, max_length=20)
+
+
+class OtpVerifyRequest(StrictModel):
+    phone: str = Field(min_length=10, max_length=20)
+    code: str = Field(min_length=4, max_length=8)
+
+
+class UserResponse(BaseModel):
+    id: str
+    phone: str
+    language: str
+    created_at: str
+
+
+class OtpRequestResponse(BaseModel):
+    sent: bool
+    phone: str
+    expires_in_seconds: int
+    provider: str
+    dev_code: str | None = None
+
+
+class AuthMeResponse(BaseModel):
+    user: UserResponse | None = None
+
+
+class AuthLoginResponse(BaseModel):
+    user: UserResponse
+
+
+# ---------------------------------------------------------------------------
+# Cases, documents, deadlines
+# ---------------------------------------------------------------------------
+
+
+class CaseTextRequest(StrictModel):
+    text: str = Field(min_length=30, max_length=50000)
+    language: LanguageCode = "en"
+    source_name: str = Field(default="Pasted notice", max_length=200)
+
+
+class CaseUpdateRequest(StrictModel):
+    title: str | None = Field(default=None, max_length=120)
+    status: Literal["open", "closed", "archived"] | None = None
+
+
+class DeadlineUpdateRequest(StrictModel):
+    status: Literal["pending", "done", "dismissed"]
+
+
+class CaseDocumentResponse(BaseModel):
+    id: str
+    filename: str
+    mime_type: str
+    size_bytes: int
+    status: str
+    page_count: int | None = None
+    created_at: str
+    error: str | None = None
+
+
+class CaseDeadlineResponse(BaseModel):
+    id: str
+    label: str
+    due_date: str
+    days_remaining: int
+    source: str
+    severity: str
+    status: str
+    note: str | None = None
+
+
+class CaseReminderResponse(BaseModel):
+    id: str
+    deadline_id: str
+    offset_days: int
+    channel: str
+    status: str
+    sent_at: str | None = None
+
+
+class CaseSummary(BaseModel):
+    id: str
+    title: str
+    notice_type: str
+    language: str
+    status: str
+    next_deadline: str | None = None
+    preview: str = ""
+    created_at: str
+    updated_at: str
+    processing: bool = False
+
+
+class CaseListResponse(BaseModel):
+    cases: list[CaseSummary]
+
+
+class CaseDetailResponse(CaseSummary):
+    analysis: dict[str, Any] | None = None
+    documents: list[CaseDocumentResponse] = Field(default_factory=list)
+    deadlines: list[CaseDeadlineResponse] = Field(default_factory=list)
+    reminders: list[CaseReminderResponse] = Field(default_factory=list)
+
+
+class DeleteResponse(BaseModel):
+    ok: Literal[True] = True
+    purge_after: str
+    message: str
+
+
+# ---------------------------------------------------------------------------
+# Background jobs
+# ---------------------------------------------------------------------------
+
+
+class TTSJobRequest(StrictModel):
+    text: str = Field(min_length=2, max_length=2500)
+    language: LanguageCode
+    speaker: str | None = Field(default=None, max_length=40)
+
+
+class JobResponse(BaseModel):
+    id: str
+    kind: str
+    status: Literal["queued", "running", "done", "failed"]
+    result: dict[str, Any] | None = None
+    error: str | None = None
+    created_at: str
+    updated_at: str
 
 
 # ---------------------------------------------------------------------------

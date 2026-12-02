@@ -6,6 +6,8 @@ NyayaDost reads an Indian legal notice or FIR, removes the legalese, and turns i
 
 The app is built as a small, production-minded FastAPI service with a framework-free HTML/CSS/JavaScript frontend. It runs completely offline in demo mode, and uses Sarvam AI for translation, text-to-speech, and speech-to-text when an API key is configured.
 
+You can use the explainer without signing in. If you want to keep cases, deadlines, and documents, sign in with a mobile number and a one-time code. Saved data is encrypted at rest in Postgres and encrypted object storage, and you can export or delete it at any time.
+
 > **Not legal advice.** NyayaDost explains documents in plain language. It is not a law firm. Verify important steps with a licensed advocate or your District Legal Services Authority (DLSA). The free national legal-aid helpline is **15100**.
 
 ---
@@ -22,7 +24,13 @@ The app is built as a small, production-minded FastAPI service with a framework-
 - **Theme switching** — archival parchment light mode and an executive legal-chamber dark mode, saved in `localStorage`.
 - **Defensive error handling** — every API route and every frontend fetch produces a short, citizen-friendly message instead of a stack trace.
 - **Security headers** — CSP, `X-Content-Type-Options`, `X-Frame-Options`, referrer policy, permissions policy, request IDs, and no-store caching for API responses.
-- **In-memory uploads** — PDFs are parsed in memory and discarded. No database and no document storage.
+- **Phone OTP accounts** — a six-digit code signs you in with an HttpOnly session cookie. Numbers are stored as a keyed hash for lookup plus an encrypted copy for display.
+- **Saved cases** — when you choose to save, the analysis, deadlines, and original document are stored against your account. You can mark deadlines done, download the original, export everything as JSON, or delete the account.
+- **Encryption at rest** — notice text, case titles, analyses, phone numbers, and stored documents are encrypted with Fernet before they reach Postgres or the object store. Sensitive fields stay unreadable in a database dump.
+- **Deletion policy** — deleting a case or account hides it immediately, keeps a 30-day grace period, then a background worker hard-deletes rows and stored objects. Old audit rows are de-identified.
+- **Redis-backed limits and workers** — Redis provides shared sliding-window rate limits and an `arq` queue for OCR, background audio, SMS reminders, and the daily purge. Without Redis, the public explainer still works and limits fall back to per-process memory.
+- **Scanned-PDF OCR** — image-only PDFs are queued for Tesseract OCR instead of being rejected. Text-based PDFs are still parsed in memory immediately.
+- **Private by default** — unsaved uploads are parsed in memory and discarded. Nothing is written to Postgres or the object store unless you sign in and save.
 
 The original Streamlit prototype in `app.py` is left untouched. NyayaDost is the FastAPI application alongside it.
 
@@ -75,7 +83,79 @@ uvicorn main:app --reload
 
 `uvicorn server.main:app --reload` also works. The API documentation is at <http://127.0.0.1:8000/api/docs>.
 
-### 5. Run the tests
+### 5. Optional: enable accounts, saved cases, and workers
+
+The explainer works without this step. Accounts and saved cases need Postgres, and background OCR / audio / reminders need Redis.
+
+On macOS with Homebrew:
+
+```bash
+brew install postgresql@17 redis tesseract poppler
+brew services start postgresql@17
+brew services start redis
+
+export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
+createuser --encrypted --pwprompt nyayadost   # enter nyayadost when prompted
+createdb --owner=nyayadost nyayadost
+```
+
+Check both services:
+
+```bash
+pg_isready -h 127.0.0.1 -p 5432
+redis-cli ping        # PONG
+```
+
+The defaults in `.env.example` already point at:
+
+```text
+postgresql+psycopg://nyayadost:nyayadost@127.0.0.1:5432/nyayadost
+redis://127.0.0.1:6379/0
+```
+
+Start the API in one terminal:
+
+```bash
+./venv/bin/python -m uvicorn server.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Start the background worker in a second terminal, using the same `.env`:
+
+```bash
+./venv/bin/arq server.worker.WorkerSettings
+```
+
+The worker handles scanned-PDF OCR, background audio jobs, deadline SMS reminders, and the daily deletion purge. If the worker is not running, the explainer still works; only those background features are unavailable.
+
+#### Encryption key
+
+In development, an unset `APP_ENCRYPTION_KEY` creates a local key at `.dev_secret`. That key is git-ignored. For any shared or production database, generate a key once and store it safely:
+
+```bash
+./venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Put the value in `.env` as `APP_ENCRYPTION_KEY=...`. **Do not lose this key.** Existing encrypted rows and documents cannot be read without it, and a new key must not be used against an existing database.
+
+#### OTP delivery
+
+By default `SMS_PROVIDER=console` and the six-digit code is printed in the API response (development only) and in the server log. To send real SMS, set:
+
+```text
+OTP_DEV_MODE=false
+SMS_PROVIDER=msg91
+MSG91_AUTH_KEY=...
+MSG91_SENDER_ID=...
+MSG91_TEMPLATE_ID=...
+```
+
+Only enable `OTP_DEV_MODE` on a local development machine. The API never returns the code in production.
+
+#### Object storage
+
+`OBJECT_STORE=local` writes encrypted files under `data/objects/`. For an S3-compatible bucket (AWS S3, MinIO, Cloudflare R2), set `OBJECT_STORE=s3` and the `S3_*` values. Objects are encrypted by the app before upload, so the bucket only sees ciphertext.
+
+### 6. Run the tests
 
 ```bash
 ./venv/bin/python -m unittest discover -s tests -v
@@ -152,6 +232,9 @@ The UI always shows the current mode and labels fallback output. Mock audio is n
 8. Try **Upload PDF** with a text-based PDF. The selected PDF appears in an in-browser preview before analysis.
 9. Open **NyayaGuide** to read a practical guide for the selected notice type.
 10. Open **Legal Aid** and choose a state and district to find the demo DLSA entry and application steps.
+11. To keep an explanation, press **Save to My cases**. If you are signed out, the app opens **My cases** and asks for a mobile number. In development, the six-digit code is shown on screen and in the server log.
+12. Open **My cases** to see saved notices, mark deadlines done, download the original document, or create audio with the background worker.
+13. Use **Download my data** for a JSON export, or **Delete account** to start the 30-day deletion grace period. Signing in again during the grace period cancels the deletion.
 
 Useful sample inputs live in `server/data/samples.json`. The PDF fixture in `tests/fixtures/sample_notice.pdf` is a one-page text PDF suitable for upload testing.
 
@@ -186,6 +269,25 @@ All API routes are under `/api`. Errors use a consistent JSON shape:
 | `GET` | `/api/guide/{notice_type}?language=ta` | NyayaGuide content for a notice type. |
 | `GET` | `/api/legal-aid/options` | States, districts, helpline, and website. |
 | `GET` | `/api/legal-aid?state=Maharashtra&district=Pune` | Matched or approximate DLSA entry. |
+| `POST` | `/api/auth/request-otp` | Send a six-digit login code. |
+| `POST` | `/api/auth/verify-otp` | Verify the code and set an HttpOnly session cookie. |
+| `GET` | `/api/auth/me` | Current account, or `null`. |
+| `POST` | `/api/auth/logout` | Revoke the current session. |
+| `GET` | `/api/auth/account/export` | Download all saved data as JSON. |
+| `DELETE` | `/api/auth/account` | Start the 30-day account deletion period. |
+| `GET` | `/api/cases` | List the signed-in user's saved cases. |
+| `POST` | `/api/cases/text` | Analyze and save pasted notice text. |
+| `POST` | `/api/cases/upload` | Analyze and save a PDF (`multipart/form-data`). |
+| `GET` | `/api/cases/{id}` | Case detail with analysis, documents, and deadlines. |
+| `PATCH` | `/api/cases/{id}` | Change the title or status. |
+| `DELETE` | `/api/cases/{id}` | Start the deletion grace period for a case. |
+| `GET` | `/api/cases/{id}/documents/{document_id}/download` | Download the original document. |
+| `PATCH` | `/api/deadlines/{id}` | Mark a deadline pending, done, or dismissed. |
+| `POST` | `/api/jobs/tts` | Queue audio in the background. |
+| `GET` | `/api/jobs/{id}` | Background job status. |
+| `GET` | `/api/jobs/{id}/audio` | Download encrypted-at-rest audio once ready. |
+
+The public analysis routes (`/api/analyze`, `/api/analyze/upload`) stay stateless and never save a document. Saving is a separate, explicit signed-in action through `/api/cases/*`.
 
 Notice type IDs:
 
@@ -215,6 +317,30 @@ curl -sS http://127.0.0.1:8000/api/analyze/upload \
   -F 'language=en'
 ```
 
+### Example: sign in and save a case
+
+In development the response includes `dev_code`. In production the code is sent by SMS.
+
+```bash
+# 1. Request a code
+curl -sS http://127.0.0.1:8000/api/auth/request-otp \
+  -H 'Content-Type: application/json' \
+  -d '{"phone":"9876543210"}'
+
+# 2. Verify it and keep the session cookie
+curl -sS -c cookies.txt http://127.0.0.1:8000/api/auth/verify-otp \
+  -H 'Content-Type: application/json' \
+  -d '{"phone":"9876543210","code":"123456"}'
+
+# 3. Save a notice
+curl -sS -b cookies.txt http://127.0.0.1:8000/api/cases/text \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"LEGAL NOTICE UNDER SECTION 138 ... Pay within 15 days ...","language":"en"}'
+
+# 4. List saved cases
+curl -sS -b cookies.txt http://127.0.0.1:8000/api/cases
+```
+
 ### Example: find a DLSA
 
 ```bash
@@ -234,18 +360,35 @@ curl -sS 'http://127.0.0.1:8000/api/legal-aid?state=Maharashtra&district=Pune'
 ├── server/
 │   ├── main.py                 # FastAPI app, middleware, static files, error pages
 │   ├── config.py               # environment-driven settings
+│   ├── security.py             # Fernet encryption, phone/OTP/session helpers
+│   ├── db.py                   # SQLAlchemy engine, Base, sessions, init
+│   ├── db_models.py            # users, cases, documents, deadlines, jobs, audit
+│   ├── jobs.py                 # arq queue helpers
+│   ├── worker.py               # OCR, audio, reminder, and purge worker
 │   ├── errors.py               # typed citizen-safe errors
 │   ├── models.py               # Pydantic request/response contracts
 │   ├── routers/
-│   │   └── api.py              # JSON API routes and rate limiting
+│   │   ├── api.py              # public analysis, guide, legal-aid routes
+│   │   ├── auth.py             # OTP login and account lifecycle
+│   │   ├── cases.py            # saved cases, documents, deadlines
+│   │   ├── jobs.py             # background job status and audio
+│   │   └── deps.py             # signed-in user dependencies
 │   ├── services/
 │   │   ├── simplifier.py       # detection, extraction, deadlines, localized response
 │   │   ├── document_parser.py  # defensive in-memory PDF parsing
+│   │   ├── ocr.py              # pdfium + Tesseract OCR
 │   │   ├── sarvam_service.py   # Mayura, Bulbul, Saaras + offline fallbacks
 │   │   ├── localization.py     # locale loading and normalization
 │   │   ├── content.py          # samples, NyayaGuide, legal-aid directory
 │   │   ├── audio.py            # generated demo WAV
-│   │   └── ratelimit.py        # in-process sliding-window limiter
+│   │   ├── auth.py             # OTP, sessions, export, account deletion
+│   │   ├── cases.py            # saving, encrypting, and deleting cases
+│   │   ├── audit.py            # append-only audit helper
+│   │   ├── reminders.py        # due-deadline SMS reminders
+│   │   ├── purge.py            # grace-period purge and audit de-identification
+│   │   ├── object_store.py     # encrypted local / S3 object storage
+│   │   ├── sms.py              # console / MSG91 SMS delivery
+│   │   └── ratelimit.py        # Redis sliding-window limiter with memory fallback
 │   └── data/
 │       ├── locales/            # en, hi, mr, gu, ta, te, bn
 │       ├── samples.json
@@ -278,16 +421,30 @@ curl -sS 'http://127.0.0.1:8000/api/legal-aid?state=Maharashtra&district=Pune'
 
 The rulebook is deliberately deterministic: it works without an API key, produces repeatable demo results, and does not send the notice to an LLM.
 
+### How saving and background work fit in
+
+1. **Sign in.** A six-digit code creates or finds the account by phone hash, then sets an HttpOnly cookie.
+2. **Save.** The analysis is serialized and encrypted, each deadline becomes a row, and the original is encrypted into the object store (or kept as encrypted text for pasted notices).
+3. **Scanned PDFs.** An image-only PDF is stored and queued. The worker renders pages with `pypdfium2`, runs Tesseract, writes the extracted text back, re-runs the rulebook, and replaces the placeholder analysis.
+4. **Audio.** The background TTS job calls Sarvam Bulbul (or the labelled demo tone), encrypts the audio, stores it, and serves it only to the owner after the job completes.
+5. **Reminders.** A 15-minute cron job checks pending deadlines at 7, 3, 1, and 0 days. The unique constraint on `(deadline_id, offset_days, channel)` prevents duplicate sends.
+6. **Deletion.** A daily cron job hard-deletes rows and objects past their grace period, then de-identifies audit rows older than the retention window.
+
 ---
 
 ## Privacy and safety
 
-- Uploaded PDFs and audio are read into memory and discarded after the request. The app has no document database.
-- The local server does not call Sarvam for analysis. Translation and speech are separate, explicit actions.
-- When Sarvam is configured, translation/TTS/STT requests send only the text or audio needed for that action.
+- **Saved only with consent.** Public analysis is stateless. A PDF or pasted notice is stored only when a signed-in user presses **Save to My cases**.
+- **Encrypted at rest.** Phone numbers, case titles, full analyses, extracted text, and stored documents are encrypted with Fernet. Postgres stores ciphertext; the object store receives only encrypted bytes. The key is in `.env` or a secret manager, never in the repository.
+- **No plaintext lookup values.** Phone numbers are found by an HMAC-SHA256 keyed hash, not by the number itself. OTPs and session tokens are also stored only as hashes.
+- **Short-lived sessions.** Login uses an opaque HttpOnly, `SameSite=Lax` cookie. The raw token is never stored server-side. Sessions expire after 30 days and can be revoked.
+- **Deletion and retention.** Deleting a case or account hides it immediately and starts a 30-day grace period. A daily worker removes database rows and encrypted objects after the grace period, then de-identifies old audit rows. Users can export a JSON copy at any time.
+- **Audit without content.** Audit rows record actions, hashed IP addresses, and safe metadata, never notice text or phone numbers.
+- **Background work.** OCR, audio, and reminders run in a separate `arq` worker. Reminders are skipped for deleted accounts and cases.
+- **Sarvam is explicit.** The local server does not call Sarvam for analysis. Translation, speech, and transcription are separate actions. When configured, only the text or audio needed for that action is sent.
 - API responses are `Cache-Control: no-store`.
 - The app never renders user text with `innerHTML`.
-- Rate limiting is in-process and per client. For a multi-worker production deployment, replace it with a shared store such as Redis.
+- Rate limits use Redis when available; development falls back to per-process memory. A production deployment should always run Redis.
 - The demo legal-aid directory is indicative. Always call **15100** or the local DLSA to confirm the address, phone number, and hours.
 
 ---
@@ -319,7 +476,10 @@ Scanned PDFs tell the citizen to copy the text or use a phone text scanner inste
 - The legal-aid directory is a demo dataset, not a live government feed.
 - NyayaGuide articles are English-first with a localized native summary. Full article translation would be the next content milestone.
 - Live Sarvam behavior depends on API access, quotas, and model availability. Offline fallbacks keep the demo usable.
-- For production, add a shared rate-limit store, structured request logging/telemetry, and a reviewed legal-content workflow.
+- Tables are created with `Base.metadata.create_all()` today. Add Alembic migrations before the first production schema change.
+- OTP delivery defaults to the console. A real deployment must configure MSG91 (or another provider), disable `OTP_DEV_MODE`, and run behind HTTPS so the session cookie is `Secure`.
+- The local object store is suitable for one machine. Use the S3 adapter for a multi-instance deployment.
+- For production, also add backup/restore drills, a shared Redis instance, structured request logging/telemetry, and a reviewed legal-content workflow.
 
 ---
 

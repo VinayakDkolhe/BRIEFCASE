@@ -55,6 +55,19 @@ def _env_str(name: str, default: str) -> str:
     return cleaned or default
 
 
+def _env_int_list(name: str, default: tuple[int, ...]) -> tuple[int, ...]:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    values: list[int] = []
+    for part in raw.split(","):
+        try:
+            values.append(int(part.strip()))
+        except (TypeError, ValueError):
+            continue
+    return tuple(sorted(set(max(0, value) for value in values), reverse=True)) or default
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     app_name: str
@@ -93,9 +106,50 @@ class Settings:
     rate_limit_voice: int
     rate_limit_window_seconds: int
 
+    # Persistence
+    database_url: str
+    redis_url: str
+    encryption_key: str
+    session_cookie_name: str
+    session_ttl_days: int
+    otp_ttl_minutes: int
+    otp_max_attempts: int
+    otp_dev_mode: bool
+
+    # Object storage
+    object_store_backend: str
+    object_store_dir: Path
+    s3_bucket: str
+    s3_prefix: str
+    s3_region: str
+    s3_endpoint_url: str
+    s3_access_key: str
+    s3_secret_key: str
+
+    # SMS / OTP delivery
+    sms_provider: str
+    msg91_auth_key: str
+    msg91_sender_id: str
+    msg91_template_id: str
+
+    # Retention and jobs
+    deletion_grace_days: int
+    data_retention_days: int
+    audit_retention_days: int
+    ocr_max_pages: int
+    reminder_offsets: tuple[int, ...]
+
     @property
     def sarvam_configured(self) -> bool:
         return bool(self.sarvam_api_key)
+
+    @property
+    def accounts_configured(self) -> bool:
+        return bool(self.database_url)
+
+    @property
+    def cookie_secure(self) -> bool:
+        return self.is_production
 
     @property
     def is_production(self) -> bool:
@@ -150,4 +204,34 @@ def get_settings() -> Settings:
         rate_limit_analyze=_env_int("RATE_LIMIT_ANALYZE", 30, 1, 1000),
         rate_limit_voice=_env_int("RATE_LIMIT_VOICE", 25, 1, 1000),
         rate_limit_window_seconds=_env_int("RATE_LIMIT_WINDOW_SECONDS", 60, 10, 3600),
+        database_url=_env_str(
+            "DATABASE_URL",
+            "postgresql+psycopg://nyayadost:nyayadost@127.0.0.1:5432/nyayadost",
+        ),
+        redis_url=_env_str("REDIS_URL", "redis://127.0.0.1:6379/0"),
+        encryption_key=_env_str("APP_ENCRYPTION_KEY", ""),
+        session_cookie_name=_env_str("SESSION_COOKIE_NAME", "nyayadost_session"),
+        session_ttl_days=_env_int("SESSION_TTL_DAYS", 30, 1, 365),
+        otp_ttl_minutes=_env_int("OTP_TTL_MINUTES", 5, 1, 30),
+        otp_max_attempts=_env_int("OTP_MAX_ATTEMPTS", 5, 1, 10),
+        otp_dev_mode=_env_bool("OTP_DEV_MODE", True),
+        object_store_backend=_env_str("OBJECT_STORE", "local").lower(),
+        object_store_dir=Path(
+            _env_str("OBJECT_STORE_DIR", str(BASE_DIR / "data" / "objects"))
+        ).expanduser(),
+        s3_bucket=_env_str("S3_BUCKET", ""),
+        s3_prefix=_env_str("S3_PREFIX", "nyayadost"),
+        s3_region=_env_str("S3_REGION", "ap-south-1"),
+        s3_endpoint_url=_env_str("S3_ENDPOINT_URL", ""),
+        s3_access_key=_env_str("S3_ACCESS_KEY", ""),
+        s3_secret_key=_env_str("S3_SECRET_KEY", ""),
+        sms_provider=_env_str("SMS_PROVIDER", "console").lower(),
+        msg91_auth_key=_env_str("MSG91_AUTH_KEY", ""),
+        msg91_sender_id=_env_str("MSG91_SENDER_ID", ""),
+        msg91_template_id=_env_str("MSG91_TEMPLATE_ID", ""),
+        deletion_grace_days=_env_int("DELETION_GRACE_DAYS", 30, 0, 365),
+        data_retention_days=_env_int("DATA_RETENTION_DAYS", 365, 30, 3650),
+        audit_retention_days=_env_int("AUDIT_RETENTION_DAYS", 365, 30, 3650),
+        ocr_max_pages=_env_int("OCR_MAX_PAGES", 20, 1, 100),
+        reminder_offsets=_env_int_list("REMINDER_OFFSETS", (7, 3, 1, 0)),
     )

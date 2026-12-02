@@ -23,3 +23,9 @@ env/
 *.log
 smoke-report.json
 *.wav
+
+# Local encryption key, encrypted objects, and database dumps
+.dev_secret
+data/
+*.dump
+*.sql.gz

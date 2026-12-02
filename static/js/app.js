@@ -75,6 +75,23 @@ const state = {
     peaks: [],
   },
   speaking: false,
+  account: {
+    /** @type {any} */
+    user: null,
+    loaded: false,
+    pendingPhone: "",
+    busy: false,
+  },
+  cases: {
+    /** @type {any[]} */
+    items: [],
+    /** @type {any} */
+    detail: null,
+    loading: false,
+    pollTimer: null,
+    pollAttempts: 0,
+    audioJobId: null,
+  },
 };
 
 let toastTimer = null;
@@ -1975,6 +1992,605 @@ function renderLegalAid(data) {
 }
 
 /* --------------------------------------------------------------------------
+   Accounts and saved cases
+   -------------------------------------------------------------------------- */
+
+function noticeTypeLabel(id) {
+  const options = state.bootstrap && state.bootstrap.notice_types ? state.bootstrap.notice_types : [];
+  const match = options.find((option) => option.id === id);
+  return match ? match.label : String(id || "Legal notice").replace(/_/g, " ");
+}
+
+function clearAuthError() {
+  const box = byId("auth-error");
+  box.textContent = "";
+  box.setAttribute("hidden", "");
+}
+
+/**
+ * @param {any} error
+ */
+function showAuthError(error) {
+  const box = byId("auth-error");
+  const message = error && error.message ? error.message : "That did not work. Please try again.";
+  const hint = error && error.hint ? " " + error.hint : "";
+  box.textContent = message + hint;
+  box.removeAttribute("hidden");
+}
+
+function updateAccountUI() {
+  const user = state.account.user;
+  const button = byId("account-button");
+  button.textContent = user ? user.phone : "Sign in";
+  button.classList.toggle("is-signed-in", Boolean(user));
+  button.setAttribute("aria-label", user ? "Open my cases, signed in as " + user.phone : "Sign in to save cases");
+  show("auth-signed-out", !user);
+  show("auth-signed-in", Boolean(user));
+  if (user) setText("auth-phone-mask", user.phone);
+  if (state.account.pendingPhone && !user) {
+    inputById("auth-phone").value = state.account.pendingPhone;
+  }
+}
+
+async function loadAccount() {
+  try {
+    const data = await api("/api/auth/me", { timeout: 15000 });
+    state.account.user = data && data.user ? data.user : null;
+  } catch (error) {
+    state.account.user = null;
+  }
+  state.account.loaded = true;
+  updateAccountUI();
+}
+
+function setAuthBusy(busy) {
+  state.account.busy = busy;
+  for (const id of ["auth-request", "auth-verify", "auth-resend"]) {
+    const button = byId(id);
+    if (busy) button.setAttribute("disabled", "");
+    else button.removeAttribute("disabled");
+  }
+}
+
+async function requestLoginCode() {
+  if (state.account.busy) return;
+  clearAuthError();
+  const phone = inputById("auth-phone").value.trim();
+  if (!phone) {
+    showAuthError({ message: "Enter your mobile number first.", hint: "For example, 98765 43210." });
+    inputById("auth-phone").focus();
+    return;
+  }
+  setAuthBusy(true);
+  try {
+    const data = await api("/api/auth/request-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+      timeout: 30000,
+    });
+    state.account.pendingPhone = phone;
+    show("auth-code-step", true);
+    if (data && data.dev_code) {
+      setText("auth-dev-hint", "Development code: " + data.dev_code + ". It is also printed in the server log.");
+      show("auth-dev-hint", true);
+      inputById("auth-code").value = data.dev_code;
+    } else {
+      show("auth-dev-hint", false);
+    }
+    showToast("Code sent to " + ((data && data.phone) || phone) + ".", "success");
+    byId("auth-code").focus();
+  } catch (error) {
+    showAuthError(error);
+    showToast("The code could not be sent.", "error");
+  } finally {
+    setAuthBusy(false);
+  }
+}
+
+async function verifyLoginCode() {
+  if (state.account.busy) return;
+  clearAuthError();
+  const phone = state.account.pendingPhone || inputById("auth-phone").value.trim();
+  const code = inputById("auth-code").value.trim();
+  if (!phone || !code) {
+    showAuthError({ message: "Enter the mobile number and the six-digit code.", hint: "" });
+    return;
+  }
+  setAuthBusy(true);
+  try {
+    const data = await api("/api/auth/verify-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, code }),
+      timeout: 30000,
+    });
+    state.account.user = data.user;
+    state.account.pendingPhone = "";
+    inputById("auth-code").value = "";
+    updateAccountUI();
+    showToast("Signed in. Your cases are now private to this number.", "success");
+    await loadCases();
+  } catch (error) {
+    showAuthError(error);
+    showToast("That code did not work.", "error");
+  } finally {
+    setAuthBusy(false);
+  }
+}
+
+async function logoutAccount() {
+  try {
+    await api("/api/auth/logout", { method: "POST" });
+  } catch (error) {
+    /* Clear the local view even if the server call failed. */
+  }
+  state.account.user = null;
+  state.account.pendingPhone = "";
+  state.cases.items = [];
+  state.cases.detail = null;
+  show("case-detail", false);
+  updateAccountUI();
+  renderCases();
+  showToast("Signed out. This browser no longer has access to your cases.", "success");
+}
+
+async function downloadAccountData() {
+  try {
+    const data = await api("/api/auth/account/export", { timeout: 45000 });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "nyayadost-data-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast("Your data download is ready.", "success");
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    showToast(apiError.message || "The download could not be prepared.", "error");
+  }
+}
+
+async function deleteAccount() {
+  const confirmed = window.confirm(
+    "Delete your account and saved cases? You have 30 days to sign in again and cancel. After that, everything is removed."
+  );
+  if (!confirmed) return;
+  try {
+    const data = await api("/api/auth/account", { method: "DELETE" });
+    state.account.user = null;
+    state.cases.items = [];
+    state.cases.detail = null;
+    show("case-detail", false);
+    updateAccountUI();
+    renderCases();
+    showToast(
+      data && data.purge_after
+        ? "Account scheduled for deletion. Sign in again before the grace period ends to cancel."
+        : "Account scheduled for deletion.",
+      "success"
+    );
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    showToast(apiError.message || "The account could not be deleted.", "error");
+  }
+}
+
+async function ensureCasesPage() {
+  if (!state.account.loaded) {
+    await loadAccount();
+  }
+  updateAccountUI();
+  if (state.account.user) {
+    await loadCases();
+  } else {
+    state.cases.items = [];
+    renderCases();
+  }
+}
+
+async function loadCases() {
+  if (!state.account.user) {
+    state.cases.items = [];
+    renderCases();
+    return;
+  }
+  state.cases.loading = true;
+  show("cases-loading", true);
+  show("cases-empty", false);
+  try {
+    const data = await api("/api/cases", { timeout: 30000 });
+    state.cases.items = data && data.cases ? data.cases : [];
+  } catch (error) {
+    state.cases.items = [];
+    const apiError = /** @type {ApiError} */ (error);
+    if (apiError.status !== 401) {
+      showToast(apiError.message || "Your cases could not be loaded.", "error");
+    }
+  } finally {
+    state.cases.loading = false;
+    show("cases-loading", false);
+    renderCases();
+  }
+}
+
+function renderCases() {
+  const list = byId("cases-list");
+  list.textContent = "";
+  const empty = byId("cases-empty");
+  const user = state.account.user;
+  const items = state.cases.items || [];
+
+  if (!user) {
+    setText("cases-count", "Sign in");
+    empty.textContent = "";
+    empty.appendChild(
+      el(
+        "p",
+        "",
+        "Sign in to see your saved cases. When you save an explanation, its deadlines and documents appear here."
+      )
+    );
+    show("cases-empty", true);
+    return;
+  }
+
+  setText("cases-count", items.length + (items.length === 1 ? " case" : " cases"));
+  if (!items.length) {
+    empty.textContent = "";
+    empty.appendChild(
+      el("p", "", "No saved cases yet. Explain a notice and choose “Save to My cases” to keep it here.")
+    );
+    show("cases-empty", true);
+    return;
+  }
+
+  show("cases-empty", false);
+  const activeId = state.cases.detail ? state.cases.detail.id : null;
+  for (const item of items) {
+    const row = el("li", "");
+    const button = el("button", "case-row" + (item.id === activeId ? " is-active" : ""));
+    button.type = "button";
+    button.setAttribute("aria-label", "Open case " + item.title);
+
+    button.appendChild(el("span", "case-row-title", item.title || "Saved notice"));
+    const metaParts = [noticeTypeLabel(item.notice_type)];
+    metaParts.push(item.next_deadline ? "Next " + displayDate(item.next_deadline) : "No pending deadline");
+    if (item.processing) metaParts.push("reading scan");
+    button.appendChild(el("span", "case-row-meta", metaParts.join(" · ")));
+    if (item.preview) {
+      button.appendChild(el("span", "case-row-preview", item.preview));
+    }
+    button.addEventListener("click", () => openCase(item.id));
+    row.appendChild(button);
+    list.appendChild(row);
+  }
+}
+
+async function openCase(caseId) {
+  try {
+    const detail = await api("/api/cases/" + encodeURIComponent(caseId), { timeout: 30000 });
+    state.cases.detail = detail;
+    state.cases.pollAttempts = 0;
+    state.cases.audioJobId = null;
+    const player = byId("case-audio-player");
+    player.removeAttribute("src");
+    show("case-audio-player", false);
+    setText("case-audio-status", "");
+    renderCaseDetail();
+    show("case-detail", true);
+    renderCases();
+    byId("case-detail").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!detail.analysis && detail.status === "open") {
+      scheduleCasePoll(detail.id);
+    }
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    showToast(apiError.message || "That case could not be opened.", "error");
+  }
+}
+
+function closeCaseDetail() {
+  state.cases.detail = null;
+  if (state.cases.pollTimer !== null) {
+    window.clearTimeout(state.cases.pollTimer);
+    state.cases.pollTimer = null;
+  }
+  show("case-detail", false);
+  renderCases();
+}
+
+function renderCaseDetail() {
+  const detail = state.cases.detail;
+  if (!detail) return;
+
+  setText("case-detail-type", noticeTypeLabel(detail.notice_type));
+  setText("case-detail-title", detail.title || "Saved notice");
+  const savedMeta = [
+    "Saved " + displayDate(detail.created_at),
+    languageName(detail.language),
+    detail.next_deadline ? "Next deadline " + displayDate(detail.next_deadline) : "No pending deadline",
+  ];
+  setText("case-detail-meta", savedMeta.join(" · "));
+  show("case-detail-processing", !detail.analysis && detail.status === "open");
+  show("case-detail-failed", !detail.analysis && detail.status === "failed");
+
+  const deadlineList = byId("case-deadlines");
+  deadlineList.textContent = "";
+  const deadlines = detail.deadlines || [];
+  if (!deadlines.length) {
+    deadlineList.appendChild(el("li", "case-deadline-meta", "No deadlines were found in this notice."));
+  }
+  for (const deadline of deadlines) {
+    const done = deadline.status === "done";
+    const item = el("li", "case-deadline-item" + (done ? " is-done" : ""));
+    const toggle = el("button", "case-deadline-toggle", done ? "✓" : "");
+    toggle.type = "button";
+    toggle.setAttribute("aria-label", done ? "Mark this deadline pending" : "Mark this deadline done");
+    toggle.addEventListener("click", () => toggleDeadline(deadline.id, done ? "pending" : "done"));
+    const body = el("div", "");
+    body.appendChild(el("span", "case-deadline-label", deadline.label));
+    const days = Number(deadline.days_remaining);
+    let when = displayDate(deadline.due_date);
+    if (!Number.isNaN(days)) {
+      if (days === 0) when += " · today";
+      else if (days === 1) when += " · 1 day left";
+      else if (days > 1) when += " · " + days + " days left";
+      else when += " · " + Math.abs(days) + " days ago";
+    }
+    const note = deadline.status === "done" ? "Done" : deadline.status === "dismissed" ? "Dismissed" : deadline.source;
+    body.appendChild(el("span", "case-deadline-meta", when + " · " + note));
+    item.appendChild(toggle);
+    item.appendChild(body);
+    deadlineList.appendChild(item);
+  }
+
+  const docList = byId("case-documents");
+  docList.textContent = "";
+  const documents = detail.documents || [];
+  if (!documents.length) {
+    docList.appendChild(el("li", "case-deadline-meta", "No documents are attached."));
+  }
+  for (const documentItem of documents) {
+    const item = el("li", "case-doc-item");
+    const body = el("div", "");
+    const link = document.createElement("a");
+    link.textContent = documentItem.filename || "Notice";
+    link.href =
+      "/api/cases/" +
+      encodeURIComponent(detail.id) +
+      "/documents/" +
+      encodeURIComponent(documentItem.id) +
+      "/download";
+    link.rel = "noopener";
+    body.appendChild(link);
+    const statusText =
+      documentItem.status === "ocr_queued"
+        ? "Reading the scan in the background"
+        : documentItem.status === "failed"
+          ? "Could not read this scan"
+          : documentItem.status;
+    const size = documentItem.size_bytes
+      ? " · " + Math.max(1, Math.round(documentItem.size_bytes / 1024)) + " KB"
+      : "";
+    body.appendChild(el("span", "case-doc-status", String(statusText || "Saved") + size));
+    item.appendChild(body);
+    docList.appendChild(item);
+  }
+
+  const analysisRoot = byId("case-analysis");
+  if (detail.analysis) {
+    show("case-analysis", true);
+    setText("case-analysis-title", detail.analysis.summary_title || detail.title);
+    setText("case-analysis-summary", detail.analysis.summary_body || "");
+    const steps = byId("case-analysis-steps");
+    steps.textContent = "";
+    for (const step of (detail.analysis.steps || []).slice(0, 6)) {
+      steps.appendChild(el("li", "", step.title + " — " + step.detail));
+    }
+    show("case-audio", true);
+  } else {
+    show("case-analysis", false);
+  }
+}
+
+async function toggleDeadline(deadlineId, status) {
+  try {
+    const updated = await api("/api/deadlines/" + encodeURIComponent(deadlineId), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (state.cases.detail) {
+      const match = (state.cases.detail.deadlines || []).find((item) => item.id === deadlineId);
+      if (match) match.status = updated.status;
+      renderCaseDetail();
+    }
+    await loadCases();
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    showToast(apiError.message || "The deadline could not be updated.", "error");
+  }
+}
+
+function scheduleCasePoll(caseId) {
+  if (state.cases.pollTimer !== null) {
+    window.clearTimeout(state.cases.pollTimer);
+    state.cases.pollTimer = null;
+  }
+  state.cases.pollAttempts += 1;
+  if (state.cases.pollAttempts > 40) return;
+  state.cases.pollTimer = window.setTimeout(async () => {
+    state.cases.pollTimer = null;
+    try {
+      const detail = await api("/api/cases/" + encodeURIComponent(caseId));
+      if (state.cases.detail && state.cases.detail.id === caseId) {
+        state.cases.detail = detail;
+        renderCaseDetail();
+      }
+      if (!detail.analysis) {
+        scheduleCasePoll(caseId);
+      } else {
+        await loadCases();
+      }
+    } catch (error) {
+      /* Stop polling on a network or auth error; the user can reopen the case. */
+    }
+  }, 3000);
+}
+
+async function deleteCurrentCase() {
+  const detail = state.cases.detail;
+  if (!detail) return;
+  const confirmed = window.confirm("Delete this saved case? It will be removed after the grace period.");
+  if (!confirmed) return;
+  try {
+    await api("/api/cases/" + encodeURIComponent(detail.id), { method: "DELETE" });
+    state.cases.detail = null;
+    show("case-detail", false);
+    await loadCases();
+    showToast("Case scheduled for deletion.", "success");
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    showToast(apiError.message || "The case could not be deleted.", "error");
+  }
+}
+
+async function saveCurrentCase() {
+  if (!state.analysis) return;
+  if (!state.account.user) {
+    showToast("Sign in to save this case. It stays private to your mobile number.", "info");
+    setPage("cases", true);
+    window.setTimeout(() => byId("auth-phone").focus(), 250);
+    return;
+  }
+  const button = byId("save-case");
+  const original = button.textContent || "Save to My cases";
+  button.setAttribute("disabled", "");
+  button.textContent = "Saving…";
+  const source = state.analysis.source || {};
+  const text = state.analysis.original_text || state.analysis.summary_body || "";
+  try {
+    const detail = await api("/api/cases/text", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        language: state.analysis.language || state.language,
+        source_name: source.name || "Pasted notice",
+      }),
+      timeout: 60000,
+    });
+    state.cases.detail = detail;
+    renderCaseDetail();
+    show("case-detail", true);
+    await loadCases();
+    setPage("cases", true);
+    showToast("Saved to My cases.", "success");
+    byId("case-detail").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    showToast(apiError.message || "The case could not be saved.", "error");
+    if (apiError.status === 401) {
+      state.account.user = null;
+      updateAccountUI();
+    }
+  } finally {
+    button.removeAttribute("disabled");
+    button.textContent = original;
+  }
+}
+
+function renderAudioJobStatus(message) {
+  setText("case-audio-status", message);
+}
+
+function pollAudioJob(jobId, attempt) {
+  window.setTimeout(async () => {
+    try {
+      const job = await api("/api/jobs/" + encodeURIComponent(jobId));
+      if (job.status === "done") {
+        const player = byId("case-audio-player");
+        player.src = "/api/jobs/" + encodeURIComponent(jobId) + "/audio";
+        show("case-audio-player", true);
+        renderAudioJobStatus("Audio ready.");
+        return;
+      }
+      if (job.status === "failed") {
+        renderAudioJobStatus(job.error || "Audio could not be generated.");
+        return;
+      }
+      renderAudioJobStatus(attempt > 0 ? "Generating audio…" : "Queued…");
+      if (attempt < 30) pollAudioJob(jobId, attempt + 1);
+      else renderAudioJobStatus("Still generating. Reopen the case in a minute.");
+    } catch (error) {
+      renderAudioJobStatus("Audio status could not be checked.");
+    }
+  }, 2000);
+}
+
+async function createCaseAudio() {
+  const detail = state.cases.detail;
+  if (!detail || !detail.analysis) return;
+  const text = detail.analysis.tts_text || detail.analysis.summary_body || "";
+  if (!text) {
+    showToast("There is no text to read in this case.", "error");
+    return;
+  }
+  const button = byId("case-audio");
+  button.setAttribute("disabled", "");
+  try {
+    const job = await api("/api/jobs/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, language: detail.language }),
+      timeout: 30000,
+    });
+    state.cases.audioJobId = job.id;
+    if (job.status === "failed") {
+      renderAudioJobStatus(job.error || "The background worker is not running.");
+    } else {
+      renderAudioJobStatus("Queued…");
+      pollAudioJob(job.id, 0);
+    }
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    renderAudioJobStatus(apiError.message || "Audio could not be requested.");
+  } finally {
+    button.removeAttribute("disabled");
+  }
+}
+
+function bindCases() {
+  byId("account-button").addEventListener("click", () => {
+    setPage("cases", true);
+    if (!state.account.user) {
+      window.setTimeout(() => byId("auth-phone").focus(), 250);
+    }
+  });
+  byId("auth-request").addEventListener("click", requestLoginCode);
+  byId("auth-resend").addEventListener("click", requestLoginCode);
+  byId("auth-verify").addEventListener("click", verifyLoginCode);
+  byId("auth-logout").addEventListener("click", logoutAccount);
+  byId("auth-export").addEventListener("click", downloadAccountData);
+  byId("auth-delete").addEventListener("click", deleteAccount);
+  byId("case-back").addEventListener("click", closeCaseDetail);
+  byId("case-delete").addEventListener("click", deleteCurrentCase);
+  byId("save-case").addEventListener("click", saveCurrentCase);
+  byId("case-audio").addEventListener("click", createCaseAudio);
+
+  byId("auth-phone").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") requestLoginCode();
+  });
+  byId("auth-code").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") verifyLoginCode();
+  });
+}
+
+/* --------------------------------------------------------------------------
    Language switching
    -------------------------------------------------------------------------- */
 
@@ -2027,7 +2643,7 @@ async function changeLanguage() {
  * @param {boolean} [updateHistory=true]
  */
 function setPage(page, updateHistory = true) {
-  const validPages = ["workspace", "guide", "legal-aid"];
+  const validPages = ["workspace", "guide", "legal-aid", "cases"];
   if (!validPages.includes(page)) {
     page = "workspace";
   }
@@ -2054,6 +2670,9 @@ function setPage(page, updateHistory = true) {
   } else if (page === "legal-aid") {
     path = "/legal-aid";
     title = "Legal Aid Finder — Free legal help | NyayaDost";
+  } else if (page === "cases") {
+    path = "/cases";
+    title = "My cases — Saved privately | NyayaDost";
   }
 
   document.title = title;
@@ -2064,6 +2683,10 @@ function setPage(page, updateHistory = true) {
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
+  if (page === "cases") {
+    ensureCasesPage();
+  }
 }
 
 function resolvePageFromUrl() {
@@ -2071,6 +2694,7 @@ function resolvePageFromUrl() {
   const hash = window.location.hash.toLowerCase();
   if (pathname === "/guide" || hash === "#guide") return "guide";
   if (pathname === "/legal-aid" || hash === "#legal-aid") return "legal-aid";
+  if (pathname === "/cases" || hash === "#cases") return "cases";
   return "workspace";
 }
 
@@ -2092,6 +2716,7 @@ function bindNavigation() {
     if (!page) {
       if (href === "/guide" || href === "#guide") page = "guide";
       else if (href === "/legal-aid" || href === "#legal-aid") page = "legal-aid";
+      else if (href === "/cases" || href === "#cases") page = "cases";
       else if (href === "/" || href === "#workspace") page = "workspace";
     }
 
@@ -2132,12 +2757,17 @@ async function init() {
   bindAudio();
   bindGuide();
   bindLegalAid();
+  bindCases();
   bindGlobalErrors();
 
   selectById("language-select").addEventListener("change", changeLanguage);
 
   await loadBootstrap();
-  await Promise.allSettled([loadLegalAidOptions(), loadGuide()]);
+  await Promise.allSettled([loadLegalAidOptions(), loadGuide(), loadAccount()]);
+
+  if (resolvePageFromUrl() === "cases") {
+    await ensureCasesPage();
+  }
 
   if (!state.bootstrap) {
     showInputError(

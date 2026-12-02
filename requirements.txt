@@ -4,3 +4,20 @@ requests==2.34.2
 python-dotenv==1.2.4
 pypdf==6.21.4
 python-multipart==0.0.33
+
+# Accounts, cases, and persistence
+SQLAlchemy==2.0.41
+psycopg[binary]==3.2.9
+cryptography==45.0.5
+
+# Shared rate limits, background jobs, and reminders
+redis==5.2.1
+arq==0.26.3
+
+# OCR for scanned notices
+pypdfium2==4.30.0
+pytesseract==0.3.13
+Pillow==11.2.1
+
+# Optional S3/MinIO object storage (enabled by OBJECT_STORE=s3)
+boto3==1.39.9

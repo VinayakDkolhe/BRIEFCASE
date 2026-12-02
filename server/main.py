@@ -34,11 +34,17 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from server.config import get_settings
+from server.db import check_database, init_db
 from server.errors import AppError, validation_message
+from server.jobs import close_pool
 from server.models import ErrorDetail, ErrorResponse
 from server.routers.api import router as api_router
+from server.routers.auth import router as auth_router
+from server.routers.cases import deadlines_router, router as cases_router
+from server.routers.jobs import router as jobs_router
 from server.services.content import get_legal_aid_options, get_guide, get_samples
 from server.services.localization import get_locale_store
+from server.services.ratelimit import redis_healthy
 from server.services.sarvam_service import get_sarvam_service
 
 logging.basicConfig(
@@ -70,10 +76,37 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "SARVAM_API_KEY is not set: translation, voice, and dictation will use "
             "clearly labelled offline fallbacks."
         )
+
+    # Accounts and saved cases are optional: if Postgres is not running yet, the
+    # public explainer must keep working. The /api/auth and /api/cases routes
+    # will return a clear error until the database is available.
+    database_ready = False
+    try:
+        init_db()
+        database_ready = check_database()
+    except Exception as exc:  # pragma: no cover - depends on local services
+        logger.warning(
+            "Postgres is not ready (%s). The public explainer still works, but "
+            "sign-in and saved cases are disabled.",
+            exc,
+        )
+    redis_ready = redis_healthy()
+    if not redis_ready:
+        logger.warning(
+            "Redis is not ready. Rate limits fall back to per-process memory and "
+            "background jobs (OCR, audio, reminders) will not run."
+        )
+    if not settings.encryption_key and not settings.is_production:
+        logger.info(
+            "APP_ENCRYPTION_KEY is not set; a local development key is used from .dev_secret."
+        )
+    app.state.database_ready = database_ready
+    app.state.redis_ready = redis_ready
     app.state.started_at = time.time()
     try:
         yield
     finally:
+        await close_pool()
         if get_sarvam_service.cache_info().currsize:
             get_sarvam_service().close()
         logger.info("NyayaDost stopped")
@@ -153,6 +186,10 @@ async def request_context_and_security(request: Request, call_next: Any) -> Resp
 
 
 app.include_router(api_router)
+app.include_router(auth_router)
+app.include_router(cases_router)
+app.include_router(deadlines_router)
+app.include_router(jobs_router)
 app.mount("/static", StaticFiles(directory=settings.static_dir), name="static")
 
 
@@ -164,6 +201,7 @@ app.mount("/static", StaticFiles(directory=settings.static_dir), name="static")
 @app.get("/", include_in_schema=False)
 @app.get("/guide", include_in_schema=False)
 @app.get("/legal-aid", include_in_schema=False)
+@app.get("/cases", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(
         settings.templates_dir / "index.html",

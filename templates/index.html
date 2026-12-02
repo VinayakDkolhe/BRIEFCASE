@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/styles.css?v=3">
-  <script src="/static/js/page-init.js?v=1"></script>
-  <script src="/static/js/app.js?v=4" defer></script>
+  <link rel="stylesheet" href="/static/css/styles.css?v=4">
+  <script src="/static/js/page-init.js?v=2"></script>
+  <script src="/static/js/app.js?v=7" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the main content</a>
@@ -33,9 +33,11 @@
         <a href="/" data-nav="workspace">Explain a notice</a>
         <a href="/guide" data-nav="guide">NyayaGuide</a>
         <a href="/legal-aid" data-nav="legal-aid">Legal Aid</a>
+        <a href="/cases" data-nav="cases">My cases</a>
       </nav>
 
       <div class="header-actions">
+        <button class="account-chip" id="account-button" type="button">Sign in</button>
         <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
           <span class="theme-icon theme-icon-sun" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="3.2" fill="currentColor" stroke="none"/><path d="M8 1.2v1.8M8 13v1.8M1.2 8H3M13 8h1.8M3.05 3.05l1.27 1.27M11.68 11.68l1.27 1.27M12.95 3.05l-1.27 1.27M4.32 11.68l-1.27 1.27"/></svg></span>
           <span class="theme-icon theme-icon-moon" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M9.5 2.2A6 6 0 1 0 13.8 6.5 4.7 4.7 0 0 1 9.5 2.2z"/></svg></span>
@@ -56,7 +58,7 @@
         </p>
         <div class="hero-meta" aria-label="Key promises">
           <span><strong>7</strong> Indian languages</span>
-          <span><strong>0</strong> documents stored</span>
+          <span><strong>You</strong> decide what is saved</span>
           <span><strong>15100</strong> free legal aid helpline</span>
         </div>
       </div>
@@ -232,6 +234,7 @@
                 <div class="summary-actions">
                   <button type="button" class="button ghost small" id="speak-summary">Read aloud</button>
                   <button type="button" class="button ghost small" id="copy-summary">Copy</button>
+                  <button type="button" class="button ghost small" id="save-case">Save to My cases</button>
                 </div>
               </article>
 
@@ -477,8 +480,107 @@
       </div>
     </section>
 
+    <section class="cases-section" id="cases" aria-labelledby="cases-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span> Saved privately</p>
+          <h2 id="cases-title">My cases</h2>
+        </div>
+        <p class="section-note">Sign in with your mobile number to keep notices, deadlines, and documents together. Until you sign in, nothing is saved.</p>
+      </div>
+
+      <div class="cases-grid">
+        <section class="panel auth-panel" aria-labelledby="auth-title">
+          <div class="panel-head">
+            <h3 id="auth-title">Your account</h3>
+            <span class="panel-note">Phone + one-time code</span>
+          </div>
+
+          <div id="auth-signed-out">
+            <p class="field-hint">We send a six-digit code to your mobile. We never show your full number in the app, and you can delete your account at any time.</p>
+            <div class="field">
+              <label for="auth-phone">Mobile number</label>
+              <input type="tel" id="auth-phone" inputmode="numeric" autocomplete="tel" maxlength="20" placeholder="98765 43210">
+            </div>
+            <button type="button" class="button primary" id="auth-request">Send code</button>
+
+            <div id="auth-code-step" hidden>
+              <div class="field">
+                <label for="auth-code">Six-digit code</label>
+                <input type="text" id="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000">
+              </div>
+              <button type="button" class="button primary" id="auth-verify">Verify and sign in</button>
+              <p class="field-hint" id="auth-dev-hint" hidden></p>
+              <button type="button" class="text-button" id="auth-resend">Send a new code</button>
+            </div>
+            <div class="inline-alert" id="auth-error" role="alert" hidden></div>
+          </div>
+
+          <div id="auth-signed-in" hidden>
+            <p class="auth-hello">Signed in as <strong id="auth-phone-mask"></strong></p>
+            <div class="account-actions">
+              <button type="button" class="button ghost small" id="auth-export">Download my data</button>
+              <button type="button" class="button ghost small" id="auth-logout">Sign out</button>
+              <button type="button" class="button ghost small danger" id="auth-delete">Delete account</button>
+            </div>
+            <p class="field-hint">Deleting starts a 30-day grace period. Sign in again before it ends to cancel the deletion.</p>
+          </div>
+        </section>
+
+        <section class="panel cases-list-panel" aria-labelledby="cases-list-title">
+          <div class="panel-head">
+            <h3 id="cases-list-title">Saved cases</h3>
+            <span class="panel-note" id="cases-count">0 cases</span>
+          </div>
+          <div class="loading-block" id="cases-loading" hidden><span class="mini-spinner" aria-hidden="true"></span> Loading your cases…</div>
+          <div class="cases-empty" id="cases-empty">
+            <p>Sign in to see your saved cases. When you save an explanation, its deadlines and documents appear here.</p>
+          </div>
+          <ul class="cases-list" id="cases-list"></ul>
+        </section>
+      </div>
+
+      <section class="panel case-detail-panel" id="case-detail" aria-labelledby="case-detail-title" hidden>
+        <div class="panel-head case-detail-head">
+          <div>
+            <p class="card-kicker" id="case-detail-type"></p>
+            <h3 id="case-detail-title"></h3>
+            <p class="field-hint" id="case-detail-meta"></p>
+          </div>
+          <div class="case-detail-actions">
+            <button type="button" class="text-button" id="case-back">Back to cases</button>
+            <button type="button" class="button ghost small danger" id="case-delete">Delete case</button>
+          </div>
+        </div>
+        <div class="inline-alert is-info" id="case-detail-processing" hidden role="status">We are still reading this scan. The explanation will appear here when the background worker finishes.</div>
+        <div class="inline-alert" id="case-detail-failed" hidden role="alert">We could not read enough text from this scan. Paste the notice text instead, or try a clearer scan.</div>
+
+        <div class="case-detail-grid">
+          <section class="card">
+            <h4>Deadlines</h4>
+            <ul class="case-deadlines" id="case-deadlines"></ul>
+          </section>
+          <section class="card">
+            <h4>Documents</h4>
+            <ul class="case-documents" id="case-documents"></ul>
+          </section>
+        </div>
+
+        <div class="case-analysis" id="case-analysis" hidden>
+          <h4 id="case-analysis-title"></h4>
+          <p class="summary-body" id="case-analysis-summary"></p>
+          <ul class="case-steps" id="case-analysis-steps"></ul>
+          <div class="case-audio-row">
+            <button type="button" class="button ghost small" id="case-audio">Create audio in background</button>
+            <span class="field-hint" id="case-audio-status"></span>
+            <audio id="case-audio-player" controls hidden></audio>
+          </div>
+        </div>
+      </section>
+    </section>
+
     <section class="trust-strip" aria-label="Privacy and safety commitments">
-      <div><strong>In memory only</strong><p>Uploads are parsed and discarded. Nothing is written to disk.</p></div>
+      <div><strong>Saved only when you ask</strong><p>Uploads are parsed in memory. They are stored only if you sign in and save a case, and are encrypted at rest.</p></div>
       <div><strong>Works offline</strong><p>Without a Sarvam key, the demo uses labelled local fallbacks.</p></div>
       <div><strong>Not a law firm</strong><p>Plain-language help, not legal advice. Verify with an advocate or DLSA.</p></div>
     </section>
@@ -497,6 +599,7 @@
         <a href="/" data-nav="workspace">Explain a notice</a>
         <a href="/guide" data-nav="guide">NyayaGuide</a>
         <a href="/legal-aid" data-nav="legal-aid">Legal Aid Finder</a>
+        <a href="/cases" data-nav="cases">My cases</a>
         <a href="/api/docs">API</a>
       </div>
       <div class="footer-meta">

@@ -6,6 +6,8 @@
       ? "guide"
       : path === "/legal-aid" || hash === "#legal-aid"
         ? "legal-aid"
-        : "workspace";
+        : path === "/cases" || hash === "#cases"
+          ? "cases"
+          : "workspace";
   document.documentElement.setAttribute("data-page", page);
 })();
