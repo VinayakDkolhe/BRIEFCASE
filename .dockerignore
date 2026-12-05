@@ -9,7 +9,7 @@ __pycache__/
 .ruff_cache/
 .git/
 .gitignore
-data/
+/data/
 tests/
 docs/
 *.db
