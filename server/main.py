@@ -210,15 +210,6 @@ def index() -> FileResponse:
     )
 
 
-@app.get("/demo", include_in_schema=False)
-def demo_page() -> FileResponse:
-    return FileResponse(
-        settings.templates_dir / "demo.html",
-        media_type="text/html; charset=utf-8",
-        headers={"Cache-Control": "no-cache"},
-    )
-
-
 @app.get("/robots.txt", include_in_schema=False)
 def robots() -> PlainTextResponse:
     return PlainTextResponse(

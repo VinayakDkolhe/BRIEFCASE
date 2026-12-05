@@ -389,6 +389,12 @@ function applyBootstrap(data) {
     modeChip.classList.toggle("is-live", data.mode === "live");
     modeChip.removeAttribute("hidden");
   }
+  const mobileModeChip = document.getElementById("mobile-mode-chip");
+  if (mobileModeChip) {
+    mobileModeChip.textContent = data.mode === "live" ? "Gemini live" : "Offline demo";
+    mobileModeChip.classList.toggle("is-live", data.mode === "live");
+    mobileModeChip.removeAttribute("hidden");
+  }
 
   setText("footer-mode", data.mode === "live" ? "Gemini live" : "Offline demo · local rulebook");
   setText("footer-version", "v" + data.version);
@@ -405,6 +411,10 @@ function applyBootstrap(data) {
   const headerLangSelect = document.getElementById("header-language-select");
   if (headerLangSelect) {
     populateSelect(/** @type {HTMLSelectElement} */ (headerLangSelect), languageOptions, state.language);
+  }
+  const mobileLangSelect = document.getElementById("mobile-language-select");
+  if (mobileLangSelect) {
+    populateSelect(/** @type {HTMLSelectElement} */ (mobileLangSelect), languageOptions, state.language);
   }
   syncLanguagePills();
   applyWebsiteLanguage(state.language);
@@ -2766,6 +2776,8 @@ async function changeLanguage(explicitCode) {
   selectById("language-select").value = selected;
   const headerLangSelect = document.getElementById("header-language-select");
   if (headerLangSelect) /** @type {HTMLSelectElement} */ (headerLangSelect).value = selected;
+  const mobileLangSelect = document.getElementById("mobile-language-select");
+  if (mobileLangSelect) /** @type {HTMLSelectElement} */ (mobileLangSelect).value = selected;
   selectById("guide-language").value = selected;
   syncLanguagePills();
   applyWebsiteLanguage(selected);
@@ -2894,6 +2906,7 @@ function bindNavigation() {
     if (page) {
       e.preventDefault();
       setPage(page, true);
+      closeMobileMenu();
     }
   });
 
@@ -2920,6 +2933,7 @@ function bindGlobalErrors() {
 async function init() {
   bindTheme();
   bindTextSizeToggle();
+  bindMobileMenu();
   bindNavigation();
   bindInput();
   bindUpload();
@@ -4074,6 +4088,68 @@ async function loadPersonalizedGuide() {
     statusEl.textContent = apiError.message || "Could not prepare personalised guide.";
   } finally {
     genBtn.removeAttribute("disabled");
+  }
+}
+
+function closeMobileMenu() {
+  const btn = document.getElementById("hamburger-btn");
+  const drawer = document.getElementById("mobile-nav-drawer");
+  if (!btn || !drawer) return;
+  drawer.setAttribute("hidden", "");
+  btn.setAttribute("aria-expanded", "false");
+}
+
+function bindMobileMenu() {
+  const btn = document.getElementById("hamburger-btn");
+  const drawer = document.getElementById("mobile-nav-drawer");
+  if (!btn || !drawer) return;
+
+  btn.addEventListener("click", () => {
+    const isHidden = drawer.hasAttribute("hidden");
+    if (isHidden) {
+      drawer.removeAttribute("hidden");
+      btn.setAttribute("aria-expanded", "true");
+    } else {
+      closeMobileMenu();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !drawer.hasAttribute("hidden")) {
+      closeMobileMenu();
+    }
+  });
+
+  const mobileLang = document.getElementById("mobile-language-select");
+  if (mobileLang) {
+    mobileLang.addEventListener("change", () => {
+      changeLanguage(/** @type {HTMLSelectElement} */ (mobileLang).value);
+    });
+  }
+
+  const mobileText = document.getElementById("mobile-text-size");
+  if (mobileText) {
+    mobileText.addEventListener("click", () => {
+      const desktopBtn = document.getElementById("text-size-toggle");
+      if (desktopBtn) desktopBtn.click();
+    });
+  }
+
+  const mobileTheme = document.getElementById("mobile-theme-btn");
+  if (mobileTheme) {
+    mobileTheme.addEventListener("click", () => {
+      const desktopToggle = document.getElementById("theme-toggle");
+      if (desktopToggle) desktopToggle.click();
+    });
+  }
+
+  const mobileAccount = document.getElementById("mobile-account-btn");
+  if (mobileAccount) {
+    mobileAccount.addEventListener("click", () => {
+      closeMobileMenu();
+      const desktopAcc = document.getElementById("account-button");
+      if (desktopAcc) desktopAcc.click();
+    });
   }
 }
 

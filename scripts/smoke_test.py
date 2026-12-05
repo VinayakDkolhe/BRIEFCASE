@@ -408,17 +408,9 @@ def run_checks(base_url: str) -> int:
         if payload.get("error", {}).get("code") != "not_found":
             raise AssertionError("API 404 did not return not_found")
 
-    def suitcase_demo_and_extensions() -> None:
+    def briefcase_extensions() -> None:
         demo = checker.get("/demo")
-        assert_status(demo, 200)
-        if "BRIEFCASE" not in demo.text:
-            raise AssertionError("/demo does not contain BRIEFCASE")
-
-        telemetry = checker.get("/api/demo/telemetry")
-        assert_status(telemetry, 200)
-        tel_payload = checker.json(telemetry)
-        if tel_payload.get("app_name") != "BRIEFCASE" or len(tel_payload.get("features", [])) < 6:
-            raise AssertionError("demo telemetry is incomplete")
+        assert_status(demo, 404)
 
         qa = checker.post(
             "/api/ask",
@@ -489,7 +481,7 @@ def run_checks(base_url: str) -> int:
         ("offline text-to-speech", tts),
         ("offline speech-to-text", stt),
         ("HTML and JSON error pages", error_pages),
-        ("Suitcase /demo and extensions", suitcase_demo_and_extensions),
+        ("BRIEFCASE interactive extensions", briefcase_extensions),
     ]
 
     print(f"NyayaDost smoke test against {base_url}")
