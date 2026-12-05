@@ -264,8 +264,44 @@
 
             <div class="result-warning" id="result-warning" hidden></div>
 
+            <section class="card audio-card master-audio-card" id="audio-card" aria-labelledby="audio-title">
+              <div class="card-heading">
+                <div>
+                  <p class="card-kicker"><span id="audio-label">Listen to this explanation</span></p>
+                  <h5 id="audio-title">Audio in your language</h5>
+                </div>
+                <div class="audio-head-actions">
+                  <select id="tts-voice-select" aria-label="Select Gemini voice">
+                    <option value="Kore">Voice: Kore</option>
+                    <option value="Aoede">Voice: Aoede</option>
+                    <option value="Puck">Voice: Puck</option>
+                    <option value="Charon">Voice: Charon</option>
+                  </select>
+                  <button type="button" class="button primary small" id="audio-load" data-i18n="loadAudioBtn">Listen (Gemini Voice)</button>
+                </div>
+              </div>
+              <div class="audio-player" id="audio-player" hidden>
+                <button type="button" class="play-button" id="audio-play" aria-label="Play audio">Play</button>
+                <div class="wave-wrap">
+                  <canvas id="waveform" width="720" height="64" aria-hidden="true"></canvas>
+                  <div class="wave-progress" id="wave-progress"></div>
+                </div>
+                <span class="audio-time" id="audio-time">0:00 / 0:00</span>
+              </div>
+              <div class="audio-controls" id="audio-controls" hidden>
+                <div class="speed-group" role="group" aria-label="Playback speed">
+                  <button type="button" class="speed-button" data-speed="0.75">0.75×</button>
+                  <button type="button" class="speed-button is-active" data-speed="1">1×</button>
+                  <button type="button" class="speed-button" data-speed="1.25">1.25×</button>
+                </div>
+                <button type="button" class="button ghost small" id="device-voice" data-i18n="deviceVoiceBtn">Use phone/computer voice</button>
+              </div>
+              <p class="field-hint" id="audio-note">Tap Listen to hear this explanation spoken clearly in your language.</p>
+            </section>
+
             <div class="result-tabs" role="tablist" aria-label="Analysis views">
               <button type="button" class="tab-btn is-active" data-result-tab="breakdown" role="tab" aria-selected="true" data-i18n="tabSummary">Summary &amp; Dates</button>
+              <button type="button" class="tab-btn" data-result-tab="written" role="tab" aria-selected="false" data-i18n="tabWritten">Written Explanation</button>
               <button type="button" class="tab-btn" data-result-tab="ask" role="tab" aria-selected="false" data-i18n="tabAsk">Ask Assistant</button>
               <button type="button" class="tab-btn" data-result-tab="reply" role="tab" aria-selected="false" data-i18n="tabReply">Reply Draft</button>
               <button type="button" class="tab-btn" data-result-tab="original" role="tab" aria-selected="false" data-i18n="tabOriginal">Original &amp; Translate</button>
@@ -273,12 +309,16 @@
             </div>
 
             <div class="result-tab-panel" id="tab-breakdown" role="tabpanel">
-              <article class="card summary-card">
-                <div class="card-kicker"><span id="summary-label">What This Notice Means</span></div>
-                <h5 id="summary-title">Summary</h5>
+              <article class="card summary-card" id="summary-card">
+                <div class="card-heading">
+                  <div>
+                    <div class="card-kicker"><span id="summary-label">What This Notice Means</span></div>
+                    <h5 id="summary-title">Summary</h5>
+                  </div>
+                  <button type="button" class="button ghost tiny" id="summary-fullscreen-btn">Expand Full Screen</button>
+                </div>
                 <p class="summary-body" id="summary-body"></p>
                 <div class="summary-actions">
-                  <button type="button" class="button primary small" id="speak-summary" data-i18n="readAloud">Read aloud</button>
                   <button type="button" class="button ghost small" id="copy-summary" data-i18n="copyBtn">Copy</button>
                   <button type="button" class="button ghost small" id="save-case" data-i18n="saveCaseBtn">Save to My Cases</button>
                 </div>
@@ -367,41 +407,6 @@
                 </div>
               </section>
 
-              <section class="card audio-card" id="audio-card" aria-labelledby="audio-title">
-                <div class="card-heading">
-                  <div>
-                    <p class="card-kicker"><span id="audio-label">Listen to this explanation</span></p>
-                    <h5 id="audio-title">Audio in your language</h5>
-                  </div>
-                  <div class="audio-head-actions">
-                    <select id="tts-voice-select" aria-label="Select Gemini voice">
-                      <option value="Kore">Voice: Kore</option>
-                      <option value="Aoede">Voice: Aoede</option>
-                      <option value="Puck">Voice: Puck</option>
-                      <option value="Charon">Voice: Charon</option>
-                    </select>
-                    <button type="button" class="button primary small" id="audio-load" data-i18n="loadAudioBtn">Listen (Gemini Voice)</button>
-                  </div>
-                </div>
-                <div class="audio-player" id="audio-player" hidden>
-                  <button type="button" class="play-button" id="audio-play" aria-label="Play audio">Play</button>
-                  <div class="wave-wrap">
-                    <canvas id="waveform" width="720" height="64" aria-hidden="true"></canvas>
-                    <div class="wave-progress" id="wave-progress"></div>
-                  </div>
-                  <span class="audio-time" id="audio-time">0:00 / 0:00</span>
-                </div>
-                <div class="audio-controls" id="audio-controls" hidden>
-                  <div class="speed-group" role="group" aria-label="Playback speed">
-                    <button type="button" class="speed-button" data-speed="0.75">0.75×</button>
-                    <button type="button" class="speed-button is-active" data-speed="1">1×</button>
-                    <button type="button" class="speed-button" data-speed="1.25">1.25×</button>
-                  </div>
-                  <button type="button" class="button ghost small" id="device-voice" data-i18n="deviceVoiceBtn">Use phone/computer voice</button>
-                </div>
-                <p class="field-hint" id="audio-note">Tap Listen to hear this explanation spoken clearly in your language.</p>
-              </section>
-
               <section class="card steps-card" aria-labelledby="steps-title">
                 <div class="card-heading">
                   <div>
@@ -416,6 +421,25 @@
                 <div class="progress-track" aria-hidden="true"><span class="progress-fill" id="steps-progress-bar"></span></div>
                 <p class="progress-label" id="steps-progress-label">0 of 0 steps completed</p>
                 <ul class="steps-list" id="steps-list"></ul>
+              </section>
+            </div>
+
+            <div class="result-tab-panel" id="tab-written" role="tabpanel" hidden>
+              <section class="card written-reader-card" id="written-reader-card">
+                <div class="card-heading">
+                  <div>
+                    <p class="card-kicker" data-i18n="tabWritten">Written Explanation</p>
+                    <h5 id="written-only-title">Plain-Language Explanation</h5>
+                  </div>
+                  <div class="summary-actions">
+                    <button type="button" class="button primary small" id="written-fullscreen-btn">Cover Whole Screen</button>
+                    <button type="button" class="button ghost small" id="written-exit-fullscreen" hidden>Exit Full Screen (Esc)</button>
+                  </div>
+                </div>
+                <details class="written-collapsible" id="written-collapsible" open>
+                  <summary class="written-collapse-toggle">Show / Collapse Written Explanation</summary>
+                  <p class="written-only-body" id="written-only-body"></p>
+                </details>
               </section>
             </div>
 

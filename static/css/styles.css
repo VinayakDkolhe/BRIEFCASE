@@ -4760,6 +4760,68 @@ input[type="tel"] {
   }
 }
 
+/* Master Display Voice Studio + Collapsible Full-Screen Written Explanation */
+.master-audio-card {
+  margin-bottom: 14px;
+  border: 1px solid rgba(243, 156, 18, 0.55) !important;
+  background: linear-gradient(135deg, rgba(243, 156, 18, 0.14), rgba(255, 255, 255, 0.84)) !important;
+}
+
+[data-theme="dark"] .master-audio-card {
+  background: linear-gradient(135deg, rgba(243, 156, 18, 0.16), rgba(54, 28, 10, 0.92)) !important;
+}
+
+.written-reader-card {
+  padding: 22px;
+}
+
+.written-collapsible {
+  margin-top: 12px;
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+
+.written-collapse-toggle {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--ink-soft);
+  padding: 6px 0;
+  user-select: none;
+}
+
+.written-only-body {
+  margin: 14px 0 4px;
+  color: var(--ink);
+  white-space: pre-wrap;
+  max-width: 72ch;
+}
+
+.written-reader-card.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  margin: 0;
+  border-radius: 0;
+  padding: 36px max(24px, 8vw);
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.97) !important;
+  color: #4d290d;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+[data-theme="dark"] .written-reader-card.is-fullscreen {
+  background: rgba(30, 16, 6, 0.98) !important;
+  color: #fdf6ed;
+}
+
+.written-reader-card.is-fullscreen .written-only-body {
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem) !important;
+  line-height: 1.85 !important;
+  max-width: 64ch;
+}
+
 .panel,
 .card {
   -webkit-backdrop-filter: var(--glass-blur);

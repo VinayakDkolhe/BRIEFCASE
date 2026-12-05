@@ -1054,6 +1054,9 @@ function renderAnalysis(data) {
   setText("reply-label", labels.reply || "Reply Draft");
   setText("summary-title", data.notice_type_label || "Summary");
   setText("summary-body", data.summary_body || "");
+  setText("written-only-title", data.notice_type_label || "Written Explanation");
+  setText("written-only-body", data.summary_body || "");
+  applyExplanationTypography(data.summary_body || "", data.language || state.language);
   setText("original-text", data.original_text || "");
   setText("result-disclaimer", data.disclaimer || "");
 
@@ -1317,7 +1320,7 @@ function switchResultTab(tab) {
     element.classList.toggle("is-active", active);
     element.setAttribute("aria-selected", String(active));
   });
-  const panels = ["breakdown", "ask", "reply", "original", "glossary"];
+  const panels = ["breakdown", "written", "ask", "reply", "original", "glossary"];
   for (const panel of panels) {
     if (panel === tab) byId("tab-" + panel).removeAttribute("hidden");
     else byId("tab-" + panel).setAttribute("hidden", "");
@@ -1397,25 +1400,33 @@ function bindResultActions() {
     }
   });
 
-  byId("speak-summary").addEventListener("click", () => {
+  const summaryFsBtn = document.getElementById("summary-fullscreen-btn");
+  if (summaryFsBtn) {
+    summaryFsBtn.addEventListener("click", () => {
+      switchResultTab("written");
+      setWrittenFullscreen(true);
+    });
+  }
+
+  const writtenFsBtn = document.getElementById("written-fullscreen-btn");
+  if (writtenFsBtn) {
+    writtenFsBtn.addEventListener("click", () => setWrittenFullscreen(true));
+  }
+  const writtenExitBtn = document.getElementById("written-exit-fullscreen");
+  if (writtenExitBtn) {
+    writtenExitBtn.addEventListener("click", () => setWrittenFullscreen(false));
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setWrittenFullscreen(false);
+  });
+
+  byId("device-voice").addEventListener("click", () => {
     if (!state.analysis) return;
     if (state.speaking && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       state.speaking = false;
       return;
     }
-    const deadlines = state.analysis.deadlines
-      .map((deadline) => deadline.label + ": " + deadline.date_display)
-      .join(". ");
-    const text =
-      state.analysis.summary_body +
-      " " +
-      (deadlines ? state.analysis.labels.response_deadline + ": " + deadlines : "");
-    speakText(text, state.analysis.language);
-  });
-
-  byId("device-voice").addEventListener("click", () => {
-    if (!state.analysis) return;
     const steps = state.analysis.steps.slice(0, 4).map((step) => step.title).join(". ");
     speakText(
       state.analysis.summary_title + ". " + state.analysis.summary_body + ". " + steps,
@@ -1478,18 +1489,62 @@ function speakText(text, language) {
   if (match) utterance.voice = match;
   utterance.addEventListener("start", () => {
     state.speaking = true;
-    setText("speak-summary", "◼ Stop reading");
+    const btn = document.getElementById("device-voice");
+    if (btn) btn.textContent = "◼ Stop device voice";
   });
   utterance.addEventListener("end", () => {
     state.speaking = false;
-    setText("speak-summary", "◉ Read aloud");
+    const btn = document.getElementById("device-voice");
+    if (btn) btn.textContent = "Use phone/computer voice";
   });
   utterance.addEventListener("error", () => {
     state.speaking = false;
-    setText("speak-summary", "◉ Read aloud");
+    const btn = document.getElementById("device-voice");
+    if (btn) btn.textContent = "Use phone/computer voice";
     showToast("The device voice could not read this text.", "error");
   });
   window.speechSynthesis.speak(utterance);
+}
+
+/**
+ * Adjust summary & written explanation font size and line-height by language script & length.
+ * @param {string} text
+ * @param {string} language
+ */
+function applyExplanationTypography(text, language) {
+  const len = (text || "").length;
+  const isIndic = ["mr", "hi", "gu", "ta", "te", "bn"].includes(language);
+  let sizeRem = 1.18;
+  if (len <= 220) sizeRem = 1.42;
+  else if (len <= 480) sizeRem = 1.28;
+  else sizeRem = 1.14;
+
+  if (isIndic) sizeRem += 0.1;
+  const lineHeight = isIndic ? "1.88" : "1.72";
+
+  for (const id of ["summary-body", "written-only-body"]) {
+    const node = document.getElementById(id);
+    if (node) {
+      node.style.fontSize = sizeRem.toFixed(2) + "rem";
+      node.style.lineHeight = lineHeight;
+    }
+  }
+}
+
+/**
+ * Toggle full-screen reading overlay for the Written Explanation card.
+ * @param {boolean} enabled
+ */
+function setWrittenFullscreen(enabled) {
+  const card = document.getElementById("written-reader-card");
+  const enterBtn = document.getElementById("written-fullscreen-btn");
+  const exitBtn = document.getElementById("written-exit-fullscreen");
+  const details = /** @type {HTMLDetailsElement | null} */ (document.getElementById("written-collapsible"));
+  if (!card) return;
+  card.classList.toggle("is-fullscreen", enabled);
+  if (enabled && details) details.open = true;
+  if (enterBtn) enterBtn.toggleAttribute("hidden", enabled);
+  if (exitBtn) exitBtn.toggleAttribute("hidden", !enabled);
 }
 
 /* --------------------------------------------------------------------------
