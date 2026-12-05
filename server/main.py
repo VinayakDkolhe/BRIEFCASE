@@ -45,7 +45,7 @@ from server.routers.jobs import router as jobs_router
 from server.services.content import get_legal_aid_options, get_guide, get_samples
 from server.services.localization import get_locale_store
 from server.services.ratelimit import redis_healthy
-from server.services.sarvam_service import get_sarvam_service
+from server.services.gemini_service import get_gemini_service
 
 logging.basicConfig(
     level=logging.INFO,
@@ -71,9 +71,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         len(store.locales),
         len(samples),
     )
-    if not settings.sarvam_configured:
+    if not settings.gemini_configured:
         logger.info(
-            "SARVAM_API_KEY is not set: translation, voice, and dictation will use "
+            "GEMINI_API_KEY is not set: translation, voice, vision, and dictation will use "
             "clearly labelled offline fallbacks."
         )
 
@@ -107,8 +107,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await close_pool()
-        if get_sarvam_service.cache_info().currsize:
-            get_sarvam_service().close()
+        if get_gemini_service.cache_info().currsize:
+            get_gemini_service().close()
         logger.info("NyayaDost stopped")
 
 
@@ -116,7 +116,7 @@ app = FastAPI(
     title="NyayaDost API",
     description=(
         "Plain-language explanations of Indian legal notices, with vernacular "
-        "summaries, deadline tracking, reply drafts, and Sarvam voice support."
+        "summaries, deadline tracking, reply drafts, and Gemini vision and voice support."
     ),
     version=settings.version,
     docs_url="/api/docs",
@@ -150,7 +150,7 @@ async def request_context_and_security(request: Request, call_next: Any) -> Resp
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = (
-        "microphone=(self), camera=(), geolocation=(), payment=()"
+        "microphone=(self), camera=(self), geolocation=(self), payment=()"
     )
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Content-Security-Policy"] = (
@@ -160,7 +160,7 @@ async def request_context_and_security(request: Request, call_next: Any) -> Resp
         "font-src 'self' https://fonts.gstatic.com data:; "
         "img-src 'self' data: blob:; "
         "media-src 'self' data: blob:; "
-        "connect-src 'self'; "
+        "connect-src 'self' ws: wss: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; "
         "frame-src 'self' blob:; "
         "object-src 'none'; "
         "base-uri 'self'; "
@@ -205,6 +205,15 @@ app.mount("/static", StaticFiles(directory=settings.static_dir), name="static")
 def index() -> FileResponse:
     return FileResponse(
         settings.templates_dir / "index.html",
+        media_type="text/html; charset=utf-8",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/demo", include_in_schema=False)
+def demo_page() -> FileResponse:
+    return FileResponse(
+        settings.templates_dir / "demo.html",
         media_type="text/html; charset=utf-8",
         headers={"Cache-Control": "no-cache"},
     )

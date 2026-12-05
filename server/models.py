@@ -55,7 +55,7 @@ class SampleNotice(BaseModel):
 
 class SourceInfo(BaseModel):
     name: str
-    kind: Literal["pdf", "text"]
+    kind: Literal["pdf", "text", "image"]
     pages: int | None = None
     characters: int
     truncated: bool = False
@@ -209,7 +209,7 @@ class AppLimits(BaseModel):
 class BootstrapResponse(BaseModel):
     version: str
     mode: Literal["live", "offline-demo"]
-    sarvam_configured: bool
+    gemini_configured: bool
     languages: list[LanguageOption]
     notice_types: list[NoticeTypeOption]
     samples: list[SampleNotice]
@@ -221,9 +221,140 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
     version: str
     mode: Literal["live", "offline-demo"]
-    sarvam_configured: bool
+    gemini_configured: bool
+    cloud_vision_configured: bool = False
     locales: list[str]
     time_ist: str
+
+
+# ---------------------------------------------------------------------------
+# Suitcase interactive AI extensions (Q&A, Reply Customizer, Vision, Live)
+# ---------------------------------------------------------------------------
+
+
+class AskRequest(StrictModel):
+    question: str = Field(min_length=3, max_length=1000)
+    notice_text: str = Field(min_length=10, max_length=50000)
+    language: LanguageCode = "en"
+    notice_type: NoticeTypeId = "generic"
+    summary_body: str = Field(default="", max_length=5000)
+
+
+class AskResponse(BaseModel):
+    answer: str
+    suggested_actions: list[str] = Field(default_factory=list)
+    language: LanguageCode
+    provider: str
+    model: str
+    mode: Literal["offline", "live"]
+    is_mock: bool
+    degraded: bool = False
+    warning: str | None = None
+    latency_ms: int = 0
+
+
+class ReplyCustomizeRequest(StrictModel):
+    notice_type: NoticeTypeId = "generic"
+    base_template: str = Field(min_length=10, max_length=12000)
+    user_facts: str = Field(min_length=3, max_length=2000)
+    sender_name: str = Field(default="", max_length=200)
+    recipient_name: str = Field(default="", max_length=200)
+    language: LanguageCode = "en"
+
+
+class ReplyCustomizeResponse(BaseModel):
+    customized_reply: str
+    language: LanguageCode
+    provider: str
+    model: str
+    mode: Literal["offline", "live"]
+    is_mock: bool
+    degraded: bool = False
+    warning: str | None = None
+    latency_ms: int = 0
+
+
+class VisionBlock(BaseModel):
+    text: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    x: float = Field(ge=0.0, le=1.0)
+    y: float = Field(ge=0.0, le=1.0)
+    width: float = Field(ge=0.0, le=1.0)
+    height: float = Field(ge=0.0, le=1.0)
+
+
+class VisionInspectResponse(BaseModel):
+    extracted_text: str
+    gemini_provider: str
+    gemini_model: str
+    gemini_is_mock: bool
+    cloud_vision_provider: str
+    cloud_vision_is_mock: bool
+    cloud_vision_configured: bool
+    blocks: list[VisionBlock] = Field(default_factory=list)
+    language_hints: list[str] = Field(default_factory=list)
+    latency_ms: int = 0
+    warning: str | None = None
+
+
+class LiveTokenRequest(StrictModel):
+    language: LanguageCode = "en"
+    notice_summary: str = Field(default="", max_length=4000)
+
+
+class LiveTokenResponse(BaseModel):
+    token: str | None = None
+    model: str
+    expires_at: str | None = None
+    ws_bridge_path: str = "/api/live/ws"
+    mode: Literal["offline", "live"]
+    is_mock: bool
+    degraded: bool = False
+    warning: str | None = None
+
+
+class StackFeatureStatus(BaseModel):
+    id: str
+    name: str
+    product: str
+    model: str
+    configured: bool
+    mode: Literal["live", "offline-fallback"]
+    description: str
+
+
+class DemoTelemetryResponse(BaseModel):
+    app_name: str
+    version: str
+    mode: Literal["live", "offline-demo"]
+    gemini_configured: bool
+    cloud_vision_configured: bool
+    features: list[StackFeatureStatus]
+    time_ist: str
+
+
+class PersonalizedGuideRequest(StrictModel):
+    notice_type: NoticeTypeId = "generic"
+    notice_text: str = Field(min_length=10, max_length=50000)
+    summary_body: str = Field(default="", max_length=5000)
+    user_profile: str = Field(default="senior_citizen", max_length=80)
+    user_situation: str = Field(default="", max_length=1500)
+    language: LanguageCode = "en"
+
+
+class PersonalizedGuideResponse(BaseModel):
+    first_step: str
+    action_plan: list[str]
+    avoid_list: list[str]
+    documents_needed: list[str]
+    language: LanguageCode
+    provider: str
+    model: str
+    mode: Literal["offline", "live"]
+    is_mock: bool
+    degraded: bool = False
+    warning: str | None = None
+    latency_ms: int = 0
 
 
 # ---------------------------------------------------------------------------

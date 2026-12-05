@@ -4,7 +4,9 @@
 
 NyayaDost reads an Indian legal notice or FIR, removes the legalese, and turns it into a citizen-friendly plan: what the notice means, which date matters, what to do next, and where to get free legal help. It works in English, हिन्दी, मराठी, ગુજરાતી, தமிழ், తెలుగు, and বাংলা.
 
-The app is built as a small, production-minded FastAPI service with a framework-free HTML/CSS/JavaScript frontend. It runs completely offline in demo mode, and uses Sarvam AI for translation, text-to-speech, and speech-to-text when an API key is configured.
+The app is built as a small, production-minded FastAPI service with a framework-free HTML/CSS/JavaScript frontend. It runs completely offline in demo mode, and uses Google Gemini for vision, translation, text-to-speech, and speech-to-text when an API key is configured.
+
+> **Built for Build with Gemini: Pune Metro Edition (GDG Pune), under the Civic/Community theme.** A civic-document explainer: the same "read this official paper for me" problem that appears in rent notices, traffic challans, municipal letters, and metro penalties.
 
 You can use the explainer without signing in. If you want to keep cases, deadlines, and documents, sign in with a mobile number and a one-time code. Saved data is encrypted at rest in Postgres and encrypted object storage, and you can export or delete it at any time.
 
@@ -17,8 +19,9 @@ You can use the explainer without signing in. If you want to keep cases, deadlin
 - **Notice analysis** — detects nine common Indian notice types and extracts the sender, notice date, amount, legal basis, and response deadline.
 - **Citizen breakdown** — a plain-language summary, deadline cards with a live countdown, a printable checklist, a glossary, and a reply draft.
 - **Seven Indian languages** — English, Hindi, Marathi, Gujarati, Tamil, Telugu, and Bengali, with native-script UI labels and localized summaries.
-- **Three input paths** — paste text, upload a text-based PDF with an in-browser preview, or dictate/upload audio.
-- **Audio explanations** — Sarvam Bulbul when configured; a labelled demo tone plus device speech synthesis in offline mode. The player supports play/pause, scrubbing, and 0.75×/1×/1.25× speeds.
+- **Four input paths** — paste text, upload a text-based PDF with an in-browser preview, photograph a printed or scanned notice, or dictate/upload audio. Gemini Vision reads the photo in any of the seven languages and hands the text to the same rulebook.
+- **Downloadable samples** — two realistic PDF notices (cheque bounce and rent/eviction) are linked under the input panel so you can try the full flow without finding a document. The PDFs live in `static/samples/` and are regenerated with `scripts/make_sample_notices.py`.
+- **Audio explanations** — Gemini TTS when configured; a labelled demo tone plus device speech synthesis in offline mode. The player supports play/pause, scrubbing, and 0.75×/1×/1.25× speeds.
 - **NyayaGuide** — practical, notice-specific guides with steps, documents to keep, timelines, common mistakes, and warning signs.
 - **Legal Aid Finder** — a demo DLSA directory covering 36 states and Union Territories, with eligibility, documents, and application steps.
 - **Theme switching** — archival parchment light mode and an executive legal-chamber dark mode, saved in `localStorage`.
@@ -32,7 +35,7 @@ You can use the explainer without signing in. If you want to keep cases, deadlin
 - **Scanned-PDF OCR** — image-only PDFs are queued for Tesseract OCR instead of being rejected. Text-based PDFs are still parsed in memory immediately.
 - **Private by default** — unsaved uploads are parsed in memory and discarded. Nothing is written to Postgres or the object store unless you sign in and save.
 
-The original Streamlit prototype in `app.py` is left untouched. NyayaDost is the FastAPI application alongside it.
+NyayaDost is the FastAPI application in `server/`. The earlier standalone Sarvam prototype scripts were removed when the project moved to Gemini; they remain in git history if you need them.
 
 ---
 
@@ -65,7 +68,7 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-The app starts without editing `.env`. Leave `SARVAM_API_KEY` empty to use the offline demo.
+The app starts without editing `.env`. Leave `GEMINI_API_KEY` empty to use the offline demo.
 
 ### 4. Run the server
 
@@ -168,33 +171,81 @@ The smoke test starts its own temporary server, exercises every API area, and sh
 ./venv/bin/python scripts/smoke_test.py --base-url http://127.0.0.1:8000
 ```
 
+### 7. Deploy to Cloud Run
+
+A copy-paste version of this section, including key creation, local verification,
+billing, IAM, and troubleshooting, is in [`docs/gemini-setup-and-deploy.md`](docs/gemini-setup-and-deploy.md).
+
+The repository includes a `Dockerfile` and `.gcloudignore` for a one-command deploy. Enable the APIs once, store the keys in Secret Manager, then deploy:
+
+```bash
+gcloud config set project YOUR_PROJECT_ID
+gcloud services enable \
+  run.googleapis.com cloudbuild.googleapis.com \
+  artifactregistry.googleapis.com secretmanager.googleapis.com
+
+# Gemini API key from https://aistudio.google.com/apikey
+printf '%s' 'YOUR_GEMINI_KEY' | \
+  gcloud secrets create gemini-api-key --data-file=-
+
+# Encrypts saved cases. Required when APP_ENV=production.
+./venv/bin/python -c \
+  "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" | \
+  gcloud secrets create app-encryption-key --data-file=-
+
+gcloud run deploy nyayadost \
+  --source . \
+  --region asia-south1 \
+  --allow-unauthenticated \
+  --memory 1Gi --cpu 1 \
+  --timeout 300 \
+  --min-instances 0 --max-instances 1 \
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest,APP_ENCRYPTION_KEY=app-encryption-key:latest \
+  --set-env-vars APP_ENV=development,APP_HOST=0.0.0.0,DATABASE_URL=sqlite:////tmp/nyayadost.db,OBJECT_STORE=local,OBJECT_STORE_DIR=/tmp/objects,OTP_DEV_MODE=true
+```
+
+Then check the live mode:
+
+```bash
+curl -s "$(gcloud run services describe nyayadost \
+  --region asia-south1 --format='value(status.url)')/api/health" | python -m json.tool
+```
+
+Notes for the demo deployment:
+
+- **`APP_ENV=development` is demo-only.** It keeps the console OTP login usable without an SMS provider. A real deployment sets `APP_ENV=production`, fills the MSG91 values, and turns `OTP_DEV_MODE` off.
+- **SQLite in `/tmp` is demo-only.** Saved cases disappear on a cold start. Use Cloud SQL (Postgres) for anything durable, and raise `--max-instances` only after moving off SQLite.
+- **Redis is not provisioned.** Rate limits fall back to per-process memory, and OCR/audio/reminder worker jobs do not run. The public scan → explain → listen flow is unaffected.
+- **Set a budget alert** in Cloud Billing before the event. Vision and TTS calls are cheap at demo volume but not free.
+
 ---
 
-## Offline mode vs. Sarvam live mode
+## Offline mode vs. Gemini live mode
 
 The app chooses its mode at startup:
 
 | Mode | When | What happens |
 | --- | --- | --- |
-| `offline-demo` | `SARVAM_API_KEY` is empty | The deterministic rulebook handles analysis. Translation uses a legal phrasebook, TTS returns a soft demo WAV, and STT returns a labelled demo transcript. |
-| `live` | `SARVAM_API_KEY` is set | Mayura translation, Bulbul speech, and Saaras transcription are called. If a live call fails, the response is marked `degraded` and a clearly labelled fallback is returned. |
+| `offline-demo` | `GEMINI_API_KEY` is empty | The deterministic rulebook handles analysis. Translation uses a legal phrasebook, TTS returns a soft demo WAV, STT returns a labelled demo transcript, and photo upload returns a clear "add a key" message. |
+| `live` | `GEMINI_API_KEY` is set | Gemini Vision reads photos, Gemini translates and answers, Gemini TTS speaks, and Gemini Transcribe handles dictation. If a live call fails, the response is marked `degraded` and a clearly labelled fallback is returned. |
 
 The UI always shows the current mode and labels fallback output. Mock audio is never presented as real speech.
 
-### Sarvam environment variables
+### Gemini environment variables
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `SARVAM_API_KEY` | empty | Enables live Sarvam calls. Never commit a real key. |
-| `SARVAM_BASE_URL` | `https://api.sarvam.ai` | Sarvam API base URL. |
-| `SARVAM_TRANSLATE_MODEL` | `mayura:v1` | Translation model. |
-| `SARVAM_TTS_MODEL` | `bulbul:v3` | Text-to-speech model (Bulbul v2 is deprecated). |
-| `SARVAM_STT_MODEL` | `saaras:v4` | Speech-to-text model. |
-| `SARVAM_TTS_SPEAKER` | `shubh` | Default Bulbul speaker. |
-| `SARVAM_TRANSLATE_TIMEOUT` | `15` | Translation timeout in seconds. |
-| `SARVAM_TTS_TIMEOUT` | `25` | TTS timeout in seconds. |
-| `SARVAM_STT_TIMEOUT` | `35` | STT timeout in seconds. |
-| `SARVAM_MAX_RETRIES` | `1` | Retry count for transient Sarvam failures. |
+| `GEMINI_API_KEY` | empty | Enables live Gemini calls. Never commit a real key. |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` | Text + translation model. |
+| `GEMINI_VISION_MODEL` | `gemini-4-hydrogen` | Reads photographed notices. |
+| `GEMINI_TTS_MODEL` | `gemini-3.8-flash-tts` | Text-to-speech model. |
+| `GEMINI_STT_MODEL` | `gemini-3.5-transcribe` | Speech-to-text model. |
+| `GEMINI_LIVE_MODEL` | `gemini-4-live` | Reserved for the real-time voice stretch goal. |
+| `GEMINI_FALLBACK_MODELS` | `gemini-3.6-flash,gemini-3.5-flash` | Tried in order when the text/vision model is busy. |
+| `GEMINI_TTS_VOICE` | `Kore` | Default Gemini voice. |
+| `GEMINI_TIMEOUT` | `30` | Per-request timeout in seconds. |
+
+Get a key from https://aistudio.google.com/apikey. The SDK is `google-genai >= 3.7.0` and uses the Interactions API (`client.interactions.create`).
 
 ### App and limit variables
 
@@ -205,7 +256,7 @@ The UI always shows the current mode and labels fallback output. Mock audio is n
 | `APP_HOST` | `127.0.0.1` | Bind host for `python main.py`. |
 | `APP_PORT` | `8000` | Bind port for `python main.py`. |
 | `TRUST_PROXY` | `false` | Read `X-Forwarded-For` for rate limiting when behind a trusted proxy. |
-| `MAX_UPLOAD_MB` | `10` | PDF upload limit. |
+| `MAX_UPLOAD_MB` | `10` | PDF or photo upload limit. |
 | `MAX_PDF_PAGES` | `60` | Maximum pages read from a PDF. |
 | `MAX_TEXT_CHARS` | `50000` | Maximum pasted notice length. |
 | `MAX_TTS_CHARS` | `900` | Maximum spoken text length. |
@@ -219,7 +270,7 @@ The UI always shows the current mode and labels fallback output. Mock audio is n
 
 ## Demo flow
 
-1. Open the home page. The header shows **Offline demo** unless Sarvam is configured.
+1. Open the home page. The header shows **Offline demo** unless Gemini is configured.
 2. In **Explain a notice**, choose a language, then press **Load** on one of the nine sample notices.
 3. Press **Explain this notice**. The staged status reads through parsing, distillation, and translation while the analysis runs.
 4. Review the **Citizen Breakdown**:
@@ -229,7 +280,7 @@ The UI always shows the current mode and labels fallback output. Mock audio is n
 5. Switch to **Original Legalese**, **Glossary**, or **Reply Draft**.
 6. Press **Load audio** for a spoken explanation. In offline mode, use **Use device voice** to hear the full text through the browser.
 7. Change the language selector. The existing analysis is re-run in the new language.
-8. Try **Upload PDF** with a text-based PDF. The selected PDF appears in an in-browser preview before analysis.
+8. Try **Upload PDF or photo** with a text-based PDF or a phone photo of a printed notice. The preview appears before analysis.
 9. Open **NyayaGuide** to read a practical guide for the selected notice type.
 10. Open **Legal Aid** and choose a state and district to find the demo DLSA entry and application steps.
 11. To keep an explanation, press **Save to My cases**. If you are signed out, the app opens **My cases** and asks for a mobile number. In development, the six-digit code is shown on screen and in the server log.
@@ -262,10 +313,10 @@ All API routes are under `/api`. Errors use a consistent JSON shape:
 | `GET` | `/api/health` | Health, version, mode, locales, and IST time. |
 | `GET` | `/api/bootstrap?language=mr` | Languages, notice types, samples, and client limits. |
 | `POST` | `/api/analyze` | Analyze pasted text. |
-| `POST` | `/api/analyze/upload` | Analyze a PDF upload (`multipart/form-data`). |
-| `POST` | `/api/translate` | Sarvam Mayura translation or offline phrasebook fallback. |
-| `POST` | `/api/tts` | Sarvam Bulbul speech or demo WAV fallback. |
-| `POST` | `/api/stt` | Sarvam Saaras transcription or demo transcript fallback. |
+| `POST` | `/api/analyze/upload` | Analyze a PDF or photo upload (`multipart/form-data`). Photos go through Gemini Vision, then the same rulebook. |
+| `POST` | `/api/translate` | Gemini translation or offline phrasebook fallback. |
+| `POST` | `/api/tts` | Gemini TTS speech or demo WAV fallback. |
+| `POST` | `/api/stt` | Gemini Transcribe transcription or demo transcript fallback. |
 | `GET` | `/api/guide/{notice_type}?language=ta` | NyayaGuide content for a notice type. |
 | `GET` | `/api/legal-aid/options` | States, districts, helpline, and website. |
 | `GET` | `/api/legal-aid?state=Maharashtra&district=Pune` | Matched or approximate DLSA entry. |
@@ -354,9 +405,12 @@ curl -sS 'http://127.0.0.1:8000/api/legal-aid?state=Maharashtra&district=Pune'
 ```text
 .
 ├── main.py                     # python main.py launcher + uvicorn main:app entry point
-├── app.py                      # original Streamlit prototype (untouched)
 ├── requirements.txt
+├── Dockerfile                  # Cloud Run image
 ├── .env.example
+├── AGENTS.md                   # rules for AI coding agents
+├── docs/
+│   └── hackathon-submission.md # theme, Gemini mapping, demo script, checklist
 ├── server/
 │   ├── main.py                 # FastAPI app, middleware, static files, error pages
 │   ├── config.py               # environment-driven settings
@@ -377,7 +431,7 @@ curl -sS 'http://127.0.0.1:8000/api/legal-aid?state=Maharashtra&district=Pune'
 │   │   ├── simplifier.py       # detection, extraction, deadlines, localized response
 │   │   ├── document_parser.py  # defensive in-memory PDF parsing
 │   │   ├── ocr.py              # pdfium + Tesseract OCR
-│   │   ├── sarvam_service.py   # Mayura, Bulbul, Saaras + offline fallbacks
+│   │   ├── gemini_service.py   # Gemini vision, translation, TTS, STT + offline fallbacks
 │   │   ├── localization.py     # locale loading and normalization
 │   │   ├── content.py          # samples, NyayaGuide, legal-aid directory
 │   │   ├── audio.py            # generated demo WAV
@@ -426,7 +480,7 @@ The rulebook is deliberately deterministic: it works without an API key, produce
 1. **Sign in.** A six-digit code creates or finds the account by phone hash, then sets an HttpOnly cookie.
 2. **Save.** The analysis is serialized and encrypted, each deadline becomes a row, and the original is encrypted into the object store (or kept as encrypted text for pasted notices).
 3. **Scanned PDFs.** An image-only PDF is stored and queued. The worker renders pages with `pypdfium2`, runs Tesseract, writes the extracted text back, re-runs the rulebook, and replaces the placeholder analysis.
-4. **Audio.** The background TTS job calls Sarvam Bulbul (or the labelled demo tone), encrypts the audio, stores it, and serves it only to the owner after the job completes.
+4. **Audio.** The background TTS job calls Gemini TTS (or the labelled demo tone), encrypts the audio, stores it, and serves it only to the owner after the job completes.
 5. **Reminders.** A 15-minute cron job checks pending deadlines at 7, 3, 1, and 0 days. The unique constraint on `(deadline_id, offset_days, channel)` prevents duplicate sends.
 6. **Deletion.** A daily cron job hard-deletes rows and objects past their grace period, then de-identifies audit rows older than the retention window.
 
@@ -441,7 +495,7 @@ The rulebook is deliberately deterministic: it works without an API key, produce
 - **Deletion and retention.** Deleting a case or account hides it immediately and starts a 30-day grace period. A daily worker removes database rows and encrypted objects after the grace period, then de-identifies old audit rows. Users can export a JSON copy at any time.
 - **Audit without content.** Audit rows record actions, hashed IP addresses, and safe metadata, never notice text or phone numbers.
 - **Background work.** OCR, audio, and reminders run in a separate `arq` worker. Reminders are skipped for deleted accounts and cases.
-- **Sarvam is explicit.** The local server does not call Sarvam for analysis. Translation, speech, and transcription are separate actions. When configured, only the text or audio needed for that action is sent.
+- **Gemini is explicit.** The local server does not call Gemini for analysis. Photo reading, translation, speech, and transcription are separate actions. When configured, only the photo, text, or audio needed for that action is sent.
 - API responses are `Cache-Control: no-store`.
 - The app never renders user text with `innerHTML`.
 - Rate limits use Redis when available; development falls back to per-process memory. A production deployment should always run Redis.
@@ -475,7 +529,7 @@ Scanned PDFs tell the citizen to copy the text or use a phone text scanner inste
 - The analysis engine is a curated rulebook for nine notice families, not a general legal AI. Unfamiliar notices get a generic explanation and a warning.
 - The legal-aid directory is a demo dataset, not a live government feed.
 - NyayaGuide articles are English-first with a localized native summary. Full article translation would be the next content milestone.
-- Live Sarvam behavior depends on API access, quotas, and model availability. Offline fallbacks keep the demo usable.
+- Live Gemini behavior depends on API access, quotas, and model availability. Offline fallbacks keep the demo usable.
 - Tables are created with `Base.metadata.create_all()` today. Add Alembic migrations before the first production schema change.
 - OTP delivery defaults to the console. A real deployment must configure MSG91 (or another provider), disable `OTP_DEV_MODE`, and run behind HTTPS so the session cookie is `Secure`.
 - The local object store is suitable for one machine. Use the S3 adapter for a multi-instance deployment.
@@ -485,4 +539,4 @@ Scanned PDFs tell the citizen to copy the text or use a phone text scanner inste
 
 ## License and attribution
 
-Built for the Sarvam AI hackathon. The legal explanations are educational demo content. Sarvam AI provides Mayura, Bulbul, and Saaras when configured. Fonts are loaded from Google Fonts with local serif/sans fallbacks when the network is unavailable.
+Built for **Build with Gemini: Pune Metro Edition** (GDG Pune, 5 December 2026), in the **Civic/Community** theme. The legal explanations are educational demo content. Google Gemini provides vision, translation, text-to-speech, and transcription when configured. Fonts are loaded from Google Fonts with local serif/sans fallbacks when the network is unavailable.

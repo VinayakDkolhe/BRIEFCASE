@@ -35,8 +35,8 @@ def main() -> int:
     print(f"  Mode      : {settings.mode}")
     print(f"  Address   : http://{settings.host}:{settings.port}")
     print(f"  API docs  : http://{settings.host}:{settings.port}/api/docs")
-    if not settings.sarvam_configured:
-        print("  Sarvam    : not configured — using labelled offline fallbacks")
+    if not settings.gemini_configured:
+        print("  Gemini    : not configured — using labelled offline fallbacks")
     print("  Stop      : press Ctrl+C")
     print("=" * 64)
 

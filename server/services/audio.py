@@ -1,6 +1,6 @@
 """Offline demo audio.
 
-Sarvam Bulbul is used whenever an API key is configured. Without a key the app
+Gemini TTS is used whenever an API key is configured. Without a key the app
 still returns a valid WAV file so the waveform player, scrubbing, and speed
 controls can be demonstrated. This is deliberately a soft spoken-cadence tone,
 not a fake claim of speech synthesis. The UI labels it as a demo and offers the

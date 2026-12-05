@@ -55,6 +55,15 @@ def _env_str(name: str, default: str) -> str:
     return cleaned or default
 
 
+def _env_str_list(name: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    values = [part.strip() for part in raw.split(",")]
+    cleaned = tuple(value for value in values if value)
+    return cleaned or default
+
+
 def _env_int_list(name: str, default: tuple[int, ...]) -> tuple[int, ...]:
     raw = os.getenv(name)
     if raw is None or not raw.strip():
@@ -84,16 +93,16 @@ class Settings:
     templates_dir: Path
     data_dir: Path
 
-    sarvam_api_key: str
-    sarvam_base_url: str
-    sarvam_translate_model: str
-    sarvam_tts_model: str
-    sarvam_stt_model: str
-    sarvam_tts_speaker: str
-    sarvam_translate_timeout: float
-    sarvam_tts_timeout: float
-    sarvam_stt_timeout: float
-    sarvam_max_retries: int
+    gemini_api_key: str
+    gemini_model: str
+    gemini_vision_model: str
+    gemini_tts_model: str
+    gemini_stt_model: str
+    gemini_live_model: str
+    gemini_fallback_models: tuple[str, ...]
+    gemini_tts_voice: str
+    gemini_timeout: float
+    google_cloud_vision_api_key: str
 
     max_upload_mb: int
     max_pdf_pages: int
@@ -140,8 +149,12 @@ class Settings:
     reminder_offsets: tuple[int, ...]
 
     @property
-    def sarvam_configured(self) -> bool:
-        return bool(self.sarvam_api_key)
+    def gemini_configured(self) -> bool:
+        return bool(self.gemini_api_key)
+
+    @property
+    def cloud_vision_configured(self) -> bool:
+        return bool(self.google_cloud_vision_api_key)
 
     @property
     def accounts_configured(self) -> bool:
@@ -157,7 +170,7 @@ class Settings:
 
     @property
     def mode(self) -> str:
-        return "live" if self.sarvam_configured else "offline-demo"
+        return "live" if self.gemini_configured else "offline-demo"
 
     @property
     def max_upload_bytes(self) -> int:
@@ -185,16 +198,19 @@ def get_settings() -> Settings:
         static_dir=BASE_DIR / "static",
         templates_dir=BASE_DIR / "templates",
         data_dir=BASE_DIR / "server" / "data",
-        sarvam_api_key=_env_str("SARVAM_API_KEY", ""),
-        sarvam_base_url=_env_str("SARVAM_BASE_URL", "https://api.sarvam.ai").rstrip("/"),
-        sarvam_translate_model=_env_str("SARVAM_TRANSLATE_MODEL", "mayura:v1"),
-        sarvam_tts_model=_env_str("SARVAM_TTS_MODEL", "bulbul:v3"),
-        sarvam_stt_model=_env_str("SARVAM_STT_MODEL", "saaras:v4"),
-        sarvam_tts_speaker=_env_str("SARVAM_TTS_SPEAKER", "shubh"),
-        sarvam_translate_timeout=_env_float("SARVAM_TRANSLATE_TIMEOUT", 15.0, 3.0, 60.0),
-        sarvam_tts_timeout=_env_float("SARVAM_TTS_TIMEOUT", 25.0, 5.0, 90.0),
-        sarvam_stt_timeout=_env_float("SARVAM_STT_TIMEOUT", 35.0, 5.0, 120.0),
-        sarvam_max_retries=_env_int("SARVAM_MAX_RETRIES", 1, 0, 3),
+        gemini_api_key=_env_str("GEMINI_API_KEY", ""),
+        gemini_model=_env_str("GEMINI_MODEL", "gemini-4-hydrogen"),
+        gemini_vision_model=_env_str("GEMINI_VISION_MODEL", "gemini-4-hydrogen"),
+        gemini_tts_model=_env_str("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"),
+        gemini_stt_model=_env_str("GEMINI_STT_MODEL", "gemini-3.5-transcribe"),
+        gemini_live_model=_env_str("GEMINI_LIVE_MODEL", "gemini-4-live"),
+        gemini_fallback_models=_env_str_list(
+            "GEMINI_FALLBACK_MODELS",
+            ("gemini-3.6-flash", "gemini-3.5-flash"),
+        ),
+        gemini_tts_voice=_env_str("GEMINI_TTS_VOICE", "Kore"),
+        gemini_timeout=_env_float("GEMINI_TIMEOUT", 30.0, 5.0, 120.0),
+        google_cloud_vision_api_key=_env_str("GOOGLE_CLOUD_VISION_API_KEY", ""),
         max_upload_mb=_env_int("MAX_UPLOAD_MB", 10, 1, 50),
         max_pdf_pages=_env_int("MAX_PDF_PAGES", 60, 1, 300),
         max_text_chars=_env_int("MAX_TEXT_CHARS", 50000, 1000, 200000),

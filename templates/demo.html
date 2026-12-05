@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Suitcase Stage Demo — Live Google Gemini, Cloud Vision, and Cloud Run pipeline console for GDG Pune Build with Gemini Hackathon.">
+  <title>BRIEFCASE — Hackathon Stage Demo · GDG Pune</title>
+  <script src="/static/js/theme-init.js"></script>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles.css?v=12">
+  <link rel="stylesheet" href="/static/css/demo.css?v=2">
+  <script src="/static/js/demo.js?v=1" defer></script>
+</head>
+<body class="demo-body">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <span class="brand-seal" aria-hidden="true">BC</span>
+        <span class="brand-text">
+          <span class="brand-name">BRIEFCASE</span>
+          <span class="brand-native">Stage Demo · GDG Pune Metro</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Demo navigation">
+        <a href="/">Citizen App</a>
+        <a href="/demo" class="is-active" aria-current="page">Stage Console</a>
+        <a href="/api/docs" target="_blank" rel="noopener">OpenAPI</a>
+      </nav>
+
+      <div class="header-actions">
+        <span class="mode-chip" id="demo-mode-chip">Checking stack…</span>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme" aria-pressed="true">
+          <span class="theme-icon theme-icon-sun" aria-hidden="true">☀</span>
+          <span class="theme-icon theme-icon-moon" aria-hidden="true">☾</span>
+          <span class="theme-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="demo-main">
+    <section class="hero-board" aria-labelledby="demo-showcase-title">
+      <div class="hero-board-top">
+        <div class="hero-wordmark-cell">
+          <p class="eyebrow">GDG PUNE · BUILD WITH GEMINI · PUNE METRO EDITION</p>
+          <h1 id="demo-showcase-title" class="hero-display">BRIEFCASE</h1>
+          <p class="hero-subtitle">
+            <span>Understand any legal notice.</span>
+            <strong>Know your exact next step.</strong>
+          </p>
+        </div>
+
+        <div class="hero-nav-matrix" aria-label="Citizen app sections">
+          <a href="/" class="matrix-row"><span>01</span><strong>EXPLAIN NOTICE</strong></a>
+          <a href="/guide" class="matrix-row"><span>02</span><strong>LEGAL GUIDES</strong></a>
+          <a href="/legal-aid" class="matrix-row"><span>03</span><strong>FREE LEGAL AID</strong></a>
+          <a href="/cases" class="matrix-row"><span>04</span><strong>MY CASES</strong></a>
+        </div>
+      </div>
+
+      <div class="hero-diagram-band">
+        <p class="hero-lede">
+          Built for senior citizens, tenants, gig workers, and small shopkeepers across Pune and India. Upload a photo, scan with your camera, or speak — BRIEFCASE decodes notices in 7 Indian languages, flags deadlines, reads answers aloud, and connects to free DLSA aid.
+        </p>
+
+        <div class="editorial-flow" aria-label="How BRIEFCASE works">
+          <div class="flow-node">
+            <span class="node-marker">x</span>
+            <strong>Photo, PDF, or Voice</strong>
+            <small>Upload or speak in 7 Indian languages</small>
+          </div>
+          <div class="flow-connector" aria-hidden="true"><span></span></div>
+          <div class="flow-node">
+            <span class="node-marker">a</span>
+            <strong>Gemini Vision + Rulebook</strong>
+            <small>Flags deadlines, amounts &amp; risks</small>
+          </div>
+          <div class="flow-connector" aria-hidden="true"><span></span></div>
+          <div class="flow-node">
+            <span class="node-marker">y</span>
+            <strong>Calm Next Steps</strong>
+            <small>Audio read-aloud, reply draft &amp; DLSA</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="demo-hero">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span> Build with Gemini · Pune Metro Edition</p>
+        <h1>BRIEFCASE — Live Hackathon Presenter Console</h1>
+        <p class="hero-lede">
+          Run the end-to-end multimodal pipeline on stage in one click: <strong>Gemini Vision</strong> + <strong>Cloud Vision OCR</strong>
+          → <strong>Deterministic Rulebook</strong> → <strong>Marathi / Hindi Simplification</strong> → <strong>Gemini TTS</strong> → <strong>Gemini Live Q&amp;A</strong>.
+        </p>
+      </div>
+
+      <aside class="pitch-timer-card" aria-label="90-second pitch timer">
+        <div class="timer-top">
+          <span class="stack-badge">90s Judge Pitch</span>
+          <strong class="timer-clock" id="pitch-clock">01:30</strong>
+        </div>
+        <div class="timer-controls">
+          <button type="button" class="button primary small" id="timer-start">Start 90s</button>
+          <button type="button" class="button ghost small" id="timer-reset">Reset</button>
+        </div>
+        <p class="field-hint" id="pitch-cue-text">Cue 0:00 — Introduce Pune citizen legal-notice anxiety &amp; language barrier.</p>
+      </aside>
+    </section>
+
+    <section class="demo-section" aria-labelledby="stack-title">
+      <div class="demo-section-head">
+        <h2 id="stack-title">1. Live Google Stack Telemetry</h2>
+        <button type="button" class="button ghost small" id="refresh-telemetry">Refresh status</button>
+      </div>
+      <div class="stack-grid" id="stack-grid"></div>
+    </section>
+
+    <section class="demo-section" aria-labelledby="runner-title">
+      <div class="demo-section-head">
+        <div>
+          <h2 id="runner-title">2. One-Click Stage Pipeline Runner</h2>
+          <p class="field-hint">Select a Pune / India citizen scenario and execute every Google AI + Cloud stage live.</p>
+        </div>
+      </div>
+
+      <div class="scenario-bar" role="group" aria-label="Hackathon demo scenarios">
+        <button type="button" class="scenario-card is-active" data-scenario="cheque-photo">
+          <strong>Cheque Bounce Photo (Marathi)</strong>
+          <span>Image → Gemini Vision + OCR → Rulebook → Marathi TTS</span>
+        </button>
+        <button type="button" class="scenario-card" data-scenario="rent-photo">
+          <strong>Shop Rent &amp; Eviction Photo (Hindi)</strong>
+          <span>Image → Gemini Vision + OCR → 30-day Deadline → Hindi TTS</span>
+        </button>
+        <button type="button" class="scenario-card" data-scenario="loan-text">
+          <strong>Gig-Worker Loan Recovery (Marathi)</strong>
+          <span>Text → SARFAESI Risk Flags → Calendar + Preliminary Reply</span>
+        </button>
+        <button type="button" class="scenario-card" data-scenario="consumer-text">
+          <strong>Consumer Defect Notice (English)</strong>
+          <span>Text → e-Daakhil Action Plan → Live Q&amp;A + Pune DLSA</span>
+        </button>
+      </div>
+
+      <div class="runner-actions">
+        <button type="button" class="button primary" id="run-pipeline-btn">Run Full Google Pipeline</button>
+        <span class="field-hint" id="pipeline-status">Ready to run selected scenario.</span>
+      </div>
+
+      <div class="pipeline-layout">
+        <section class="panel pipeline-trace-panel" aria-labelledby="trace-title">
+          <div class="panel-head">
+            <h3 id="trace-title">Pipeline Execution Trace</h3>
+            <span class="panel-note" id="trace-total-ms">0 ms total</span>
+          </div>
+          <ol class="trace-list" id="trace-list">
+            <li data-trace="vision"><strong>Stage 1 · Vision &amp; OCR</strong><span>Waiting…</span></li>
+            <li data-trace="analyze"><strong>Stage 2 · Deterministic Legal Rulebook</strong><span>Waiting…</span></li>
+            <li data-trace="translate"><strong>Stage 3 · Vernacular Simplification</strong><span>Waiting…</span></li>
+            <li data-trace="tts"><strong>Stage 4 · Gemini TTS Audio</strong><span>Waiting…</span></li>
+            <li data-trace="ask"><strong>Stage 5 · Gemini Q&amp;A + DLSA Aid</strong><span>Waiting…</span></li>
+          </ol>
+
+          <div class="demo-vision-box" id="demo-vision-box" hidden>
+            <h4>Document Vision Preview &amp; OCR Blocks</h4>
+            <div class="vision-canvas-wrap">
+              <img id="demo-vision-img" alt="Scenario notice image">
+              <div class="vision-boxes" id="demo-vision-overlays"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel pipeline-output-panel" aria-labelledby="output-title">
+          <div class="panel-head">
+            <h3 id="output-title">Citizen Output Preview</h3>
+            <span class="panel-note" id="output-mode-badge">—</span>
+          </div>
+
+          <div class="demo-output-empty" id="demo-output-empty">
+            <p>Click <strong>Run Full Google Pipeline</strong> to populate live summary, flagged deadlines, audio playback, and Q&amp;A.</p>
+          </div>
+
+          <div id="demo-output-root" hidden>
+            <div class="demo-kpi-row">
+              <div class="demo-kpi"><span>Notice Type</span><strong id="demo-notice-type">—</strong></div>
+              <div class="demo-kpi"><span>Earliest Deadline</span><strong id="demo-deadline">—</strong></div>
+              <div class="demo-kpi"><span>Language</span><strong id="demo-lang">—</strong></div>
+            </div>
+
+            <div class="card demo-card">
+              <p class="card-kicker">Plain-Language Explanation</p>
+              <p id="demo-summary"></p>
+            </div>
+
+            <div class="card demo-card" id="demo-translation-card" hidden>
+              <p class="card-kicker">Gemini Vernacular Translation</p>
+              <pre class="demo-pre" id="demo-translation"></pre>
+            </div>
+
+            <div class="card demo-card">
+              <p class="card-kicker">Gemini TTS Audio Playback</p>
+              <audio id="demo-audio" controls></audio>
+              <p class="field-hint" id="demo-audio-note"></p>
+            </div>
+
+            <div class="card demo-card">
+              <p class="card-kicker">Grounded Citizen Q&amp;A</p>
+              <p id="demo-qa"></p>
+              <div class="aid-quick-links">
+                <a class="button ghost small" id="demo-gcal-link" href="#" target="_blank" rel="noopener">+ Add Deadline to Google Calendar</a>
+                <a class="button ghost small" href="https://www.google.com/maps/search/?api=1&query=District+Legal+Services+Authority+Pune+Maharashtra" target="_blank" rel="noopener">Pune DLSA on Google Maps</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="demo-section" aria-labelledby="script-title">
+      <h2 id="script-title">3. Judge Pitch Script Cue Cards</h2>
+      <div class="cue-grid">
+        <button type="button" class="cue-card" data-cue="0:00 — Millions of Pune citizens, gig workers, and shopkeepers freeze when they receive English legalese notices."><strong>0:00 · Problem</strong><span>Language &amp; cost barrier</span></button>
+        <button type="button" class="cue-card" data-cue="0:15 — Upload or camera-scan a notice photo. Gemini Vision + Cloud Vision read English, Marathi, and Hindi text with OCR bounding boxes."><strong>0:15 · Vision</strong><span>Multimodal OCR &amp; boxes</span></button>
+        <button type="button" class="cue-card" data-cue="0:35 — Deterministic rulebook flags exact deadlines, urgency, and consequences without hallucinating statutes, with 1-click Google Calendar reminders."><strong>0:35 · Deadlines</strong><span>Zero-hallucination rulebook</span></button>
+        <button type="button" class="cue-card" data-cue="0:50 — Tap Listen to play accessible Gemini TTS audio in Marathi or Hindi for low-literacy accessibility."><strong>0:50 · Voice</strong><span>Gemini TTS in 7 languages</span></button>
+        <button type="button" class="cue-card" data-cue="1:05 — Ask follow-up questions in Gemini Live, customize a preliminary reply draft, and jump to Pune DLSA via Google Maps or helpline 15100."><strong>1:05 · Action</strong><span>Live Q&amp;A + DLSA Maps</span></button>
+        <button type="button" class="cue-card" data-cue="1:20 — Built with Google AI Studio &amp; Gemini Interactions API, deployed serverless on Google Cloud Run with Secret Manager."><strong>1:20 · Cloud Run</strong><span>Architecture &amp; Impact</span></button>
+      </div>
+    </section>
+
+    <section class="demo-section" aria-labelledby="personalize-roadmap-title">
+      <div class="demo-section-head">
+        <div>
+          <h2 id="personalize-roadmap-title">4. How BRIEFCASE Can Be Personalised Further</h2>
+          <p class="field-hint">Already includes profile-based action plans (`Senior Citizen`, `Tenant`, `Shopkeeper`, `Gig Worker`) and smart browser deadline reminders — here is how it scales for real-world deployment:</p>
+        </div>
+      </div>
+      <div class="stack-grid">
+        <article class="stack-item">
+          <strong>Citizen Profile &amp; Elder Mode</strong>
+          <div class="stack-item-model">Active today + Voice-first UI</div>
+          <p>Adapts explanation tone, `Text A+` sizing, and step-by-step checklists for senior citizens, tenants, gig workers, or shopkeepers.</p>
+        </article>
+        <article class="stack-item">
+          <strong>WhatsApp &amp; SMS Deadline Alerts</strong>
+          <div class="stack-item-model">MSG91 + Cloud Scheduler</div>
+          <p>Extends today's Smart Personal Deadline Reminders to send automatic 7-day, 3-day, and 1-day SMS/WhatsApp nudges in Marathi or Hindi.</p>
+        </article>
+        <article class="stack-item">
+          <strong>Family Caregiver Read-Only Link</strong>
+          <div class="stack-item-model">Encrypted Case Vault</div>
+          <p>Lets an elderly user share a one-tap expiring summary &amp; calendar invite with a family member or legal-aid volunteer.</p>
+        </article>
+        <article class="stack-item">
+          <strong>Pune Civic &amp; Metro Notice Packs</strong>
+          <div class="stack-item-model">Rulebook Extension</div>
+          <p>Adds dedicated deterministic rules for Pune Metro penalties, PMC property tax notices, and traffic e-challans.</p>
+        </article>
+        <article class="stack-item">
+          <strong>Regional Dialect Tuning</strong>
+          <div class="stack-item-model">Gemini Live + TTS</div>
+          <p>Personalises Gemini Live voice pace, preferred voice (`Kore`, `Aoede`, `Puck`), and Puneri Marathi phrasing per user.</p>
+        </article>
+        <article class="stack-item">
+          <strong>Multi-Page Scan Stitching</strong>
+          <div class="stack-item-model">Gemini Vision</div>
+          <p>Combines front/back photos of multi-page notices into a single chronological highlight &amp; reply timeline.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

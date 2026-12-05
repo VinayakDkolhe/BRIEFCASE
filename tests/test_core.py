@@ -6,7 +6,7 @@ Run from the project root:
 
 The tests exercise the deterministic rulebook, locale catalogs, PDF parser,
 NyayaGuide content, and legal-aid lookup. They do not need a running server or
-a Sarvam API key.
+a Gemini API key.
 """
 
 from __future__ import annotations
@@ -25,11 +25,15 @@ from server.services.content import (
 )
 from server.services.document_parser import parse_pdf_bytes
 from server.services.localization import NOTICE_IDS, get_locale_store
-from server.services.sarvam_service import SarvamService
+from server.services.gemini_service import GeminiService
 from server.services.simplifier import analyze_notice, extract_amount
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_PDF = ROOT / "tests" / "fixtures" / "sample_notice.pdf"
+DOWNLOADABLE_SAMPLES = {
+    "cheque-bounce-notice.pdf": "cheque_bounce",
+    "rent-eviction-notice.pdf": "rent_eviction",
+}
 LANGUAGES = ("en", "hi", "mr", "gu", "ta", "te", "bn")
 PLACEHOLDER = re.compile(r"\{[a-z_]+\}")
 
@@ -104,6 +108,15 @@ class RulebookTests(unittest.TestCase):
         self.assertEqual(extract_amount("INR 2500.50"), "₹2,500.50")
         self.assertIsNone(extract_amount("No amount is stated here."))
 
+    def test_image_source_is_labelled_hybrid(self) -> None:
+        sample = get_samples()[0]
+        image = analyze_notice(sample.text, "en", sample.title, source_kind="image")
+        self.assertEqual(image.mode, "hybrid")
+        self.assertEqual(image.source.kind, "image")
+
+        pasted = analyze_notice(sample.text, "en", sample.title)
+        self.assertEqual(pasted.mode, "offline")
+
     def test_analysis_is_deterministic_for_same_input(self) -> None:
         sample = get_samples()[0]
         first = analyze_notice(sample.text, "en", sample.title)
@@ -144,6 +157,21 @@ class PdfParserTests(unittest.TestCase):
             raised.exception.code,
             {"pdf_unreadable", "pdf_no_pages", "pdf_scanned"},
         )
+
+
+class DownloadableSampleTests(unittest.TestCase):
+    def test_downloadable_samples_are_valid_and_classified(self) -> None:
+        for filename, notice_type in DOWNLOADABLE_SAMPLES.items():
+            with self.subTest(sample=filename):
+                path = ROOT / "static" / "samples" / filename
+                self.assertTrue(path.exists(), f"missing {path}")
+                parsed = parse_pdf_bytes(path.read_bytes(), filename)
+                self.assertGreaterEqual(parsed.pages, 1)
+                self.assertGreater(parsed.characters, 500)
+                self.assertNotIn("{{", parsed.text)
+                result = analyze_notice(parsed.text, "en", filename)
+                self.assertEqual(result.notice_type, notice_type)
+                self.assertTrue(result.deadlines)
 
 
 class GuideAndLegalAidTests(unittest.TestCase):
@@ -187,22 +215,177 @@ class GuideAndLegalAidTests(unittest.TestCase):
         self.assertIn("15100", approximate.note)
 
 
-class SarvamRequestTests(unittest.TestCase):
+class GeminiRequestTests(unittest.TestCase):
     def test_bcp47_codes_keep_canonical_casing(self) -> None:
-        self.assertEqual(SarvamService._sarvam_code("en-IN"), "en-IN")
-        self.assertEqual(SarvamService._sarvam_code("hi_in"), "hi-IN")
-        self.assertEqual(SarvamService._sarvam_code("auto"), "auto")
-        self.assertEqual(SarvamService._sarvam_code("en"), "en-IN")
-        self.assertEqual(SarvamService._sarvam_code("not-a-language"), "en-IN")
+        self.assertEqual(GeminiService._gemini_code("en-IN"), "en-IN")
+        self.assertEqual(GeminiService._gemini_code("hi_in"), "hi-IN")
+        self.assertEqual(GeminiService._gemini_code("auto"), "auto")
+        self.assertEqual(GeminiService._gemini_code("en"), "en-IN")
+        self.assertEqual(GeminiService._gemini_code("not-a-language"), "en-IN")
 
-    def test_tts_payload_uses_current_field_names(self) -> None:
-        payload = SarvamService._tts_payload(
-            "hello", "en-IN", "shubh", 1.0, "bulbul:v3"
+    def test_voice_falls_back_to_a_known_gemini_voice(self) -> None:
+        self.assertEqual(GeminiService._resolve_voice("kore"), "Kore")
+        self.assertEqual(GeminiService._resolve_voice("shubh"), "Kore")
+
+    def test_tts_text_is_cut_on_a_sentence_boundary(self) -> None:
+        text = "First sentence. Second sentence is much longer than the limit."
+        self.assertEqual(
+            GeminiService._cut_at_sentence(text, 20), "First sentence."
         )
-        self.assertEqual(payload["language_code"], "en-IN")
-        self.assertNotIn("target_language_code", payload)
-        self.assertNotIn("inputs", payload)
-        self.assertNotIn("enable_preprocessing", payload)
+
+
+class GeminiModelFallbackTests(unittest.TestCase):
+    """A busy primary model must fall through to the lighter fallback."""
+
+    class _FakeClient:
+        def __init__(self, failing_models: set[str]) -> None:
+            self.interactions = self
+            self.calls: list[str] = []
+            self.failing_models = failing_models
+
+        def create(self, *, model: str, **kwargs: object) -> dict[str, str]:
+            self.calls.append(model)
+            if model in self.failing_models:
+                raise RuntimeError("503 high demand")
+            return {"model": model}
+
+    def setUp(self) -> None:
+        self.service = GeminiService()
+        self.fallback = self.service.settings.gemini_fallback_models[0]
+
+    def test_busy_primary_falls_back(self) -> None:
+        client = self._FakeClient({"primary"})
+        result = self.service._create(client, model="primary", input="hi")
+        self.assertEqual(client.calls, ["primary", self.fallback])
+        self.assertEqual(result, {"model": self.fallback})
+
+    def test_healthy_primary_is_not_retried(self) -> None:
+        client = self._FakeClient(set())
+        result = self.service._create(client, model="primary", input="hi")
+        self.assertEqual(client.calls, ["primary"])
+        self.assertEqual(result, {"model": "primary"})
+
+    def test_all_models_failing_raises_the_last_error(self) -> None:
+        failing = {"primary", *self.service.settings.gemini_fallback_models}
+        client = self._FakeClient(failing)
+        with self.assertRaises(RuntimeError):
+            self.service._create(client, model="primary", input="hi")
+
+    def test_a_recently_failed_model_is_tried_last(self) -> None:
+        client = self._FakeClient({"primary"})
+        self.service._create(client, model="primary", input="hi")
+        client.calls.clear()
+        result = self.service._create(client, model="primary", input="hi")
+        self.assertEqual(client.calls, [self.fallback])
+        self.assertEqual(result, {"model": self.fallback})
+
+
+class GeminiOfflineFallbackTests(unittest.TestCase):
+    """Without a key, every Gemini call must return a labelled fallback."""
+
+    def setUp(self) -> None:
+        self.service = GeminiService()
+        if self.service.settings.gemini_configured:
+            self.skipTest("GEMINI_API_KEY is set; offline fallbacks are not in use")
+
+    def test_translation_is_labelled_as_offline(self) -> None:
+        result = self.service.translate("legal notice payment", "hi")
+        self.assertTrue(result.is_mock)
+        self.assertEqual(result.mode, "offline")
+        self.assertEqual(result.provider, "offline-phrasebook")
+        self.assertIsNotNone(result.warning)
+
+    def test_speech_returns_a_playable_wav(self) -> None:
+        result = self.service.text_to_speech("This is a test.", "en")
+        self.assertTrue(result.is_mock)
+        self.assertEqual(result.mime_type, "audio/wav")
+        self.assertGreater(len(result.audio), 44)
+        self.assertEqual(result.audio[:4], b"RIFF")
+
+    def test_photo_upload_explains_that_a_key_is_needed(self) -> None:
+        from server.errors import AppError
+
+        with self.assertRaises(AppError) as caught:
+            self.service.analyze_image(b"\xff\xd8\xff\xd9", "image/jpeg", "en")
+        self.assertEqual(caught.exception.code, "vision_not_configured")
+        self.assertEqual(caught.exception.status_code, 503)
+
+
+class SuitcaseExtensionTests(unittest.TestCase):
+    def _offline_settings(self):
+        from dataclasses import replace
+        from server.config import get_settings
+
+        return replace(
+            get_settings(),
+            gemini_api_key="",
+            google_cloud_vision_api_key="",
+        )
+
+    def test_cloud_vision_fallback_builds_normalized_blocks(self) -> None:
+        from server.services.vision_service import CloudVisionService
+
+        svc = CloudVisionService(settings=self._offline_settings())
+        result = svc.detect_blocks(
+            b"\xff\xd8\xff\xd9",
+            fallback_text="LEGAL NOTICE\nSection 138 NI Act\nPay Rs. 75,000 within 15 days",
+        )
+        self.assertTrue(result.is_mock)
+        self.assertFalse(result.configured)
+        self.assertEqual(len(result.blocks), 3)
+        for block in result.blocks:
+            self.assertGreaterEqual(block.x, 0.0)
+            self.assertLessEqual(block.x + block.width, 1.0)
+            self.assertGreaterEqual(block.y, 0.0)
+            self.assertLessEqual(block.y + block.height, 1.0)
+
+    def test_offline_qa_reply_and_live_token_fallbacks(self) -> None:
+        svc = GeminiService(settings=self._offline_settings())
+
+        qa = svc.ask_about_notice(
+            question="What happens if I miss the 15-day deadline?",
+            notice_text="Legal notice under Section 138 for Rs. 50,000 within 15 days.",
+            language="mr",
+            notice_type="cheque_bounce",
+            summary_body="Cheque bounce demand for Rs. 50,000.",
+        )
+        self.assertTrue(qa.is_mock)
+        self.assertEqual(qa.mode, "offline")
+        self.assertIn("15100", qa.answer)
+        self.assertEqual(len(qa.suggested_actions), 3)
+
+        draft = svc.customize_reply(
+            notice_type="cheque_bounce",
+            base_template="To [Sender],\nFrom [Your Name]\nWithout prejudice.",
+            user_facts="Paid Rs. 20,000 via UPI on 10 Nov.",
+            sender_name="ABC Finance",
+            recipient_name="Rahul Sharma",
+            language="en",
+        )
+        self.assertTrue(draft.is_mock)
+        self.assertIn("ABC Finance", draft.customized_reply)
+        self.assertIn("Rahul Sharma", draft.customized_reply)
+        self.assertIn("Paid Rs. 20,000", draft.customized_reply)
+
+        token = svc.create_live_token(language="hi", notice_summary="Test notice")
+        self.assertTrue(token.is_mock)
+        self.assertIsNone(token.token)
+        self.assertEqual(token.mode, "offline")
+
+        pguide = svc.personalized_guide(
+            notice_type="cheque_bounce",
+            notice_text="Section 138 notice for Rs. 50,000 within 15 days.",
+            summary_body="Cheque bounce notice.",
+            user_profile="senior_citizen",
+            user_situation="Already paid Rs. 20,000 via UPI",
+            language="mr",
+        )
+        self.assertTrue(pguide.is_mock)
+        self.assertEqual(pguide.mode, "offline")
+        self.assertTrue(pguide.first_step)
+        self.assertTrue(pguide.action_plan)
+        self.assertTrue(pguide.avoid_list)
+        self.assertTrue(pguide.documents_needed)
 
 
 class ContentFileTests(unittest.TestCase):

@@ -13,7 +13,7 @@
 /** @typedef {{ code: string, english_name: string, native_name: string, tts_lang: string }} LanguageOption */
 /** @typedef {{ id: string, label: string, label_en: string, statute: string, severity: string }} NoticeTypeOption */
 /** @typedef {{ max_upload_mb: number, max_text_chars: number, max_tts_chars: number, max_pdf_pages: number }} AppLimits */
-/** @typedef {{ version: string, mode: string, sarvam_configured: boolean, languages: LanguageOption[], notice_types: NoticeTypeOption[], limits: AppLimits, generated_at: string }} BootstrapData */
+/** @typedef {{ version: string, mode: string, gemini_configured: boolean, languages: LanguageOption[], notice_types: NoticeTypeOption[], limits: AppLimits, generated_at: string }} BootstrapData */
 
 const STORAGE = {
   theme: "nyayadost.theme",
@@ -385,12 +385,12 @@ function applyBootstrap(data) {
 
   const modeChip = document.getElementById("mode-chip");
   if (modeChip) {
-    modeChip.textContent = data.mode === "live" ? "Sarvam live" : "Offline demo";
+    modeChip.textContent = data.mode === "live" ? "Gemini live" : "Offline demo";
     modeChip.classList.toggle("is-live", data.mode === "live");
     modeChip.removeAttribute("hidden");
   }
 
-  setText("footer-mode", data.mode === "live" ? "Sarvam live" : "Offline demo · local rulebook");
+  setText("footer-mode", data.mode === "live" ? "Gemini live" : "Offline demo · local rulebook");
   setText("footer-version", "v" + data.version);
   setText("upload-limit", String(data.limits.max_upload_mb));
 
@@ -402,6 +402,12 @@ function applyBootstrap(data) {
   const known = data.languages.some((language) => language.code === state.language);
   if (!known) state.language = "en";
   populateSelect(languageSelect, languageOptions, state.language);
+  const headerLangSelect = document.getElementById("header-language-select");
+  if (headerLangSelect) {
+    populateSelect(/** @type {HTMLSelectElement} */ (headerLangSelect), languageOptions, state.language);
+  }
+  syncLanguagePills();
+  applyWebsiteLanguage(state.language);
 
   const guideLanguage = selectById("guide-language");
   const guideKnown = data.languages.some((language) => language.code === state.guideLanguage);
@@ -471,12 +477,13 @@ function setInputMode(mode) {
     element.classList.toggle("is-active", active);
     element.setAttribute("aria-selected", String(active));
   });
-  const panels = ["text", "upload", "dictate"];
+  const panels = ["text", "upload", "camera", "dictate"];
   for (const panel of panels) {
     const node = byId("tab-" + panel);
     if (panel === mode) node.removeAttribute("hidden");
     else node.setAttribute("hidden", "");
   }
+  if (mode !== "camera") stopCamera();
 }
 
 function updateCharCount() {
@@ -522,7 +529,38 @@ function bindInput() {
   document.querySelectorAll("[data-input-tab]").forEach((tab) => {
     tab.addEventListener("click", () => {
       const mode = /** @type {HTMLElement} */ (tab).dataset.inputTab;
-      if (mode === "text" || mode === "upload" || mode === "dictate") setInputMode(mode);
+      if (mode === "text" || mode === "upload" || mode === "camera" || mode === "dictate") {
+        setInputMode(mode);
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-quick-lang]").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const code = /** @type {HTMLElement} */ (pill).dataset.quickLang;
+      if (!code) return;
+      selectById("language-select").value = code;
+      changeLanguage();
+    });
+  });
+
+  document.querySelectorAll("[data-sample-index]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const idx = Number(/** @type {HTMLElement} */ (chip).dataset.sampleIndex || "0");
+      const samples = state.bootstrap && state.bootstrap.samples ? state.bootstrap.samples : [];
+      const sample = samples[idx];
+      if (!sample) {
+        showToast("Samples are still loading. Please try again in a moment.", "info");
+        return;
+      }
+      clearSelectedPdf();
+      setInputMode("text");
+      const textarea = textareaById("notice-text");
+      textarea.value = sample.text;
+      updateCharCount();
+      updateAnalyzeState();
+      byId("workspace").scrollIntoView({ behavior: "smooth", block: "start" });
+      analyzeNotice();
     });
   });
 
@@ -587,17 +625,21 @@ function selectPdf(file) {
   clearInputError();
   const limitMb = state.bootstrap ? state.bootstrap.limits.max_upload_mb : 10;
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-  if (!isPdf) {
-    showInputError("That file is not a PDF.", "Choose a PDF file, or paste the notice text in the text tab.");
-    showToast("Please choose a PDF file.", "error");
+  const isImage = file.type.startsWith("image/");
+  if (!isPdf && !isImage) {
+    showInputError(
+      "That file is not a PDF or a photo.",
+      "Choose a PDF or a photo of the notice, or paste the notice text in the text tab."
+    );
+    showToast("Please choose a PDF or a photo.", "error");
     return;
   }
   if (file.size > limitMb * 1024 * 1024) {
     showInputError(
-      "That PDF is larger than " + limitMb + " MB.",
-      "Upload a smaller PDF, or paste only the notice text."
+      "That file is larger than " + limitMb + " MB.",
+      "Upload a smaller file, or paste only the notice text."
     );
-    showToast("That PDF is too large.", "error");
+    showToast("That file is too large.", "error");
     return;
   }
 
@@ -606,14 +648,37 @@ function selectPdf(file) {
   state.pdfUrl = URL.createObjectURL(file);
 
   setText("file-name", file.name);
-  setText("file-size", formatBytes(file.size) + " · PDF preview below");
+  setText(
+    "file-size",
+    formatBytes(file.size) + (isPdf ? " · PDF preview below" : " · photo preview below")
+  );
   const frame = /** @type {HTMLIFrameElement} */ (byId("pdf-frame"));
-  frame.src = state.pdfUrl + "#zoom=page-width&toolbar=1&navpanes=0";
+  frame.title = isPdf ? "Preview of the selected PDF" : "Preview of the selected photo";
+  frame.src = isPdf
+    ? state.pdfUrl + "#zoom=page-width&toolbar=1&navpanes=0"
+    : state.pdfUrl;
+  show("pdf-frame-wrap", isPdf);
+  show("vision-stage", !isPdf);
+  const inspectBtn = byId("vision-inspect-btn");
+  if (isImage) {
+    inspectBtn.removeAttribute("hidden");
+    const img = /** @type {HTMLImageElement} */ (byId("vision-preview-img"));
+    img.src = state.pdfUrl;
+    byId("vision-boxes").textContent = "";
+    setText("vision-inspect-note", "Click “Inspect OCR Boxes” to preview Gemini Vision + Cloud Vision blocks.");
+  } else {
+    inspectBtn.setAttribute("hidden", "");
+  }
+  const zoomControls = document.querySelector(".pdf-controls");
+  if (zoomControls) zoomControls.toggleAttribute("hidden", !isPdf);
   const openLink = /** @type {HTMLAnchorElement} */ (byId("pdf-open"));
   openLink.href = state.pdfUrl;
   show("file-preview", true);
   updateAnalyzeState();
-  showToast("PDF selected. Press “Explain this notice”.", "success");
+  showToast(
+    isPdf ? "PDF selected. Press “Decode & Simplify Notice”." : "Photo selected. Press “Decode & Simplify Notice”.",
+    "success"
+  );
 }
 
 function clearSelectedPdf() {
@@ -623,6 +688,10 @@ function clearSelectedPdf() {
   inputById("pdf-input").value = "";
   const frame = /** @type {HTMLIFrameElement} */ (byId("pdf-frame"));
   frame.removeAttribute("src");
+  const img = /** @type {HTMLImageElement} */ (byId("vision-preview-img"));
+  img.removeAttribute("src");
+  byId("vision-boxes").textContent = "";
+  show("vision-stage", false);
   show("file-preview", false);
   updateAnalyzeState();
 }
@@ -748,7 +817,7 @@ function stopRecording() {
   }
   byId("record-button").setAttribute("aria-pressed", "false");
   setText("record-label", "Start recording");
-  setText("record-hint", "Recording stopped. Play it back, or transcribe it with Sarvam Saaras.");
+  setText("record-hint", "Recording stopped. Play it back, or transcribe it with Gemini Transcribe.");
 }
 
 function discardRecording() {
@@ -885,7 +954,7 @@ async function performAnalysis(requestFactory) {
     show("empty-state", false);
     show("result-root", true);
     setText("result-panel-note", "Explained just now");
-    document.title = data.notice_type_label_en + " — NyayaDost";
+    document.title = data.notice_type_label_en + " — BRIEFCASE";
     if (window.innerWidth < 980) {
       byId("result-root").scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -916,7 +985,7 @@ async function analyzeNotice() {
   if (text.length < 30) {
     showInputError(
       "Please add at least a few lines of the notice.",
-      "Paste the text or upload a PDF. Thirty characters is the minimum."
+      "Paste the text or upload a PDF or photo. Thirty characters is the minimum."
     );
     showToast("Add the notice text first.", "error");
     return;
@@ -956,10 +1025,16 @@ function renderAnalysis(data) {
 
   const badgeRow = byId("badge-row");
   badgeRow.textContent = "";
-  badgeRow.appendChild(makeBadge(data.mode === "live" ? "Sarvam live" : "Offline rulebook", data.mode === "live" ? "is-live" : "is-offline"));
+  const modeLabels = {
+    live: "Gemini live",
+    hybrid: "Gemini Vision + rulebook",
+    offline: "Offline rulebook",
+  };
+  badgeRow.appendChild(makeBadge(modeLabels[data.mode] || "Offline rulebook", data.mode === "offline" ? "is-offline" : "is-live"));
   badgeRow.appendChild(makeBadge(languageName(data.language), ""));
   if (data.degraded) badgeRow.appendChild(makeBadge("Fallback used", "is-warning"));
   if (data.source && data.source.kind === "pdf") badgeRow.appendChild(makeBadge("PDF", ""));
+  if (data.source && data.source.kind === "image") badgeRow.appendChild(makeBadge("Photo", ""));
 
   const warning = byId("result-warning");
   if (data.warning) {
@@ -984,6 +1059,9 @@ function renderAnalysis(data) {
 
   renderFacts(data.facts || []);
   renderDeadlines(data.deadlines || [], labels);
+  renderSavedReminders();
+  renderHighlightedNotice(data.original_text || "", "all");
+  loadPersonalizedGuide();
   renderSteps(data.steps || [], data.analysis_id, labels);
   renderGlossary(data.glossary || []);
   renderReply(data.reply || {}, labels);
@@ -991,7 +1069,7 @@ function renderAnalysis(data) {
   resetTranslation();
 
   setText("audio-title", "Listen in " + languageName(data.language));
-  setText("audio-note", "Load a spoken explanation from Sarvam Bulbul, or use your device voice.");
+  setText("audio-note", "Load a spoken explanation from Gemini TTS, or use your device voice.");
   byId("audio-load").textContent = "Load audio";
   byId("audio-load").removeAttribute("disabled");
 
@@ -1072,6 +1150,28 @@ function renderDeadlines(deadlines, labels) {
     card.appendChild(el("p", "deadline-date", deadline.date_display || deadline.date));
     card.appendChild(el("span", "deadline-source", deadline.source_label || ""));
     if (deadline.note) card.appendChild(el("p", "deadline-note", deadline.note));
+    if (deadline.date && /^\d{4}-\d{2}-\d{2}$/.test(deadline.date)) {
+      const calRow = el("div", "deadline-cal-actions");
+      const noticeTitle = (state.analysis ? state.analysis.notice_type_label_en : "Legal Notice") + " — " + (deadline.label || "Deadline");
+      const compact = deadline.date.replace(/-/g, "");
+      const gcal = /** @type {HTMLAnchorElement} */ (el("a", "button tiny", "+ Google Calendar"));
+      gcal.href =
+        "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+        "&text=" + encodeURIComponent(noticeTitle) +
+        "&dates=" + compact + "/" + compact +
+        "&details=" + encodeURIComponent((deadline.note || "Notice response deadline") + " · Free legal aid helpline: 15100");
+      gcal.target = "_blank";
+      gcal.rel = "noopener";
+      const ics = /** @type {HTMLAnchorElement} */ (el("a", "button tiny", "Download .ics"));
+      ics.href =
+        "/api/calendar/ics?title=" + encodeURIComponent(noticeTitle) +
+        "&date_iso=" + encodeURIComponent(deadline.date) +
+        "&details=" + encodeURIComponent(deadline.note || "Notice response deadline");
+      ics.setAttribute("download", "");
+      calRow.appendChild(gcal);
+      calRow.appendChild(ics);
+      card.appendChild(calRow);
+    }
     grid.appendChild(card);
   }
   if (!deadlines.length) {
@@ -1217,7 +1317,7 @@ function switchResultTab(tab) {
     element.classList.toggle("is-active", active);
     element.setAttribute("aria-selected", String(active));
   });
-  const panels = ["breakdown", "original", "glossary", "reply"];
+  const panels = ["breakdown", "ask", "reply", "original", "glossary"];
   for (const panel of panels) {
     if (panel === tab) byId("tab-" + panel).removeAttribute("hidden");
     else byId("tab-" + panel).setAttribute("hidden", "");
@@ -1353,7 +1453,7 @@ function buildShareText(data) {
     steps +
     "\n\n" +
     data.disclaimer +
-    "\n\nShared from NyayaDost"
+    "\n\nShared from BRIEFCASE"
   );
 }
 
@@ -1363,7 +1463,7 @@ function buildShareText(data) {
  */
 function speakText(text, language) {
   if (!("speechSynthesis" in window)) {
-    showToast("Your browser does not support the device voice. Load the Sarvam audio instead.", "error");
+    showToast("Your browser does not support the device voice. Load the Gemini audio instead.", "error");
     return;
   }
   window.speechSynthesis.cancel();
@@ -1451,7 +1551,7 @@ async function translateOriginal() {
 
 function resetAudio(data) {
   cleanupAudio();
-  setText("audio-note", "Load a spoken explanation from Sarvam Bulbul, or use your device voice.");
+  setText("audio-note", "Load a spoken explanation from Gemini TTS, or use your device voice.");
   if (data) setText("audio-title", "Listen in " + languageName(data.language));
 }
 
@@ -1536,12 +1636,14 @@ async function loadAudio() {
   const button = byId("audio-load");
   button.setAttribute("disabled", "");
   button.textContent = "Preparing…";
-  setText("audio-note", "Sarvam is preparing the spoken explanation…");
+  setText("audio-note", "Gemini is preparing the spoken explanation…");
   try {
+    const voiceSelect = document.getElementById("tts-voice-select");
+    const speaker = voiceSelect ? /** @type {HTMLSelectElement} */ (voiceSelect).value : "Kore";
     const data = await api("/api/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: state.analysis.tts_text, language: state.language, pace: 1 }),
+      body: JSON.stringify({ text: state.analysis.tts_text, language: state.language, speaker, pace: 1 }),
       timeout: 60000,
     });
     setupAudio(data);
@@ -1600,7 +1702,7 @@ function setupAudio(data) {
     warning ||
       (data.is_mock
         ? "Demo audio is a soft tone, not speech. Use the device voice button to hear the full explanation."
-        : "Spoken explanation generated by Sarvam Bulbul.")
+        : "Spoken explanation generated by Gemini TTS.")
   );
 
   decodeWaveform(blob).then((peaks) => {
@@ -1972,6 +2074,12 @@ function renderLegalAid(data) {
   const website = /** @type {HTMLAnchorElement} */ (byId("aid-website"));
   website.href = data.website || "https://nalsa.gov.in";
   website.textContent = (data.website || "https://nalsa.gov.in").replace(/^https?:\/\//, "");
+
+  const mapsLink = /** @type {HTMLAnchorElement | null} */ (document.getElementById("aid-maps-link"));
+  if (mapsLink) {
+    const q = (data.dlsa_name || "District Legal Services Authority") + ", " + (data.district || "") + ", " + (data.state || "India");
+    mapsLink.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+  }
 
   const badge = byId("aid-badge");
   badge.textContent = data.matched ? "Matched" : "Approximate";
@@ -2594,14 +2702,19 @@ function bindCases() {
    Language switching
    -------------------------------------------------------------------------- */
 
-async function changeLanguage() {
-  const selected = selectById("language-select").value;
+async function changeLanguage(explicitCode) {
+  const selected = typeof explicitCode === "string" ? explicitCode : selectById("language-select").value;
   if (!selected || selected === state.language) return;
   state.language = selected;
   state.guideLanguage = selected;
   writeStorage(STORAGE.language, selected);
+  selectById("language-select").value = selected;
+  const headerLangSelect = document.getElementById("header-language-select");
+  if (headerLangSelect) /** @type {HTMLSelectElement} */ (headerLangSelect).value = selected;
   selectById("guide-language").value = selected;
-  showToast("Switching the explanation to " + languageName(selected) + "…", "info");
+  syncLanguagePills();
+  applyWebsiteLanguage(selected);
+  showToast("Switching the whole website to " + languageName(selected) + "…", "info");
 
   try {
     const data = await api("/api/bootstrap?language=" + encodeURIComponent(selected));
@@ -2663,16 +2776,16 @@ function setPage(page, updateHistory = true) {
   });
 
   let path = "/";
-  let title = "NyayaDost — Legal notices in plain language";
+  let title = "BRIEFCASE — Understand any legal notice";
   if (page === "guide") {
     path = "/guide";
-    title = "NyayaGuide — The law, before you need a lawyer | NyayaDost";
+    title = "Legal Guides — Know your rights | BRIEFCASE";
   } else if (page === "legal-aid") {
     path = "/legal-aid";
-    title = "Legal Aid Finder — Free legal help | NyayaDost";
+    title = "Free Legal Aid — Pune & India DLSA | BRIEFCASE";
   } else if (page === "cases") {
     path = "/cases";
-    title = "My cases — Saved privately | NyayaDost";
+    title = "My Cases — Saved privately | BRIEFCASE";
   }
 
   document.title = title;
@@ -2711,6 +2824,9 @@ function bindNavigation() {
 
     const navAttr = link.getAttribute("data-nav");
     const href = link.getAttribute("href") || "";
+    if (href === "/demo" || href.startsWith("/api/") || link.hasAttribute("download") || link.target === "_blank") {
+      return;
+    }
 
     let page = navAttr;
     if (!page) {
@@ -2748,19 +2864,37 @@ function bindGlobalErrors() {
 
 async function init() {
   bindTheme();
+  bindTextSizeToggle();
   bindNavigation();
   bindInput();
   bindUpload();
+  bindCamera();
+  bindVisionInspector();
   bindDictation();
   bindResultTabs();
   bindResultActions();
   bindAudio();
+  bindAskCompanion();
+  bindReplyCustomizer();
+  bindSmartReminders();
+  bindHighlightFilters();
+  bindPersonalizedGuide();
+  bindVoiceChatbot();
   bindGuide();
   bindLegalAid();
+  bindLegalAidPreset();
   bindCases();
   bindGlobalErrors();
+  checkDueReminders();
 
-  selectById("language-select").addEventListener("change", changeLanguage);
+  selectById("language-select").addEventListener("change", () => changeLanguage());
+  const headerLangSelect = document.getElementById("header-language-select");
+  if (headerLangSelect) {
+    headerLangSelect.addEventListener("change", () => {
+      changeLanguage(/** @type {HTMLSelectElement} */ (headerLangSelect).value);
+    });
+  }
+  applyWebsiteLanguage(state.language);
 
   await loadBootstrap();
   await Promise.allSettled([loadLegalAidOptions(), loadGuide(), loadAccount()]);
@@ -2771,9 +2905,1120 @@ async function init() {
 
   if (!state.bootstrap) {
     showInputError(
-      "NyayaDost could not load its starter data.",
+      "BRIEFCASE could not load its starter data.",
       "Make sure the server is running, then refresh this page."
     );
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Suitcase Extensions: Language pills, Live Camera, Vision Boxes, Live Q&A, Reply
+   -------------------------------------------------------------------------- */
+
+function syncLanguagePills() {
+  document.querySelectorAll("[data-quick-lang]").forEach((pill) => {
+    const code = /** @type {HTMLElement} */ (pill).dataset.quickLang;
+    pill.classList.toggle("is-active", code === state.language);
+  });
+}
+
+let cameraStream = null;
+
+function bindCamera() {
+  byId("camera-start").addEventListener("click", startCamera);
+  byId("camera-stop").addEventListener("click", stopCamera);
+  byId("camera-capture").addEventListener("click", captureCameraFrame);
+}
+
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setText("camera-status", "Live camera is not supported in this browser. Use Photo / PDF upload instead.");
+    return;
+  }
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+      audio: false,
+    });
+    const video = /** @type {HTMLVideoElement} */ (byId("camera-video"));
+    video.srcObject = cameraStream;
+    video.removeAttribute("hidden");
+    show("camera-placeholder", false);
+    show("camera-stop", true);
+    byId("camera-capture").removeAttribute("disabled");
+    setText("camera-status", "Camera active. Hold the legal notice steady and click Capture & preview.");
+  } catch (error) {
+    setText("camera-status", "Camera permission was denied or unavailable. Use Photo / PDF upload instead.");
+    showToast("Could not access camera.", "error");
+  }
+}
+
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach((t) => t.stop());
+    cameraStream = null;
+  }
+  const video = document.getElementById("camera-video");
+  if (video) {
+    /** @type {HTMLVideoElement} */ (video).srcObject = null;
+    video.setAttribute("hidden", "");
+  }
+  const ph = document.getElementById("camera-placeholder");
+  if (ph) ph.removeAttribute("hidden");
+  const stopBtn = document.getElementById("camera-stop");
+  if (stopBtn) stopBtn.setAttribute("hidden", "");
+  const capBtn = document.getElementById("camera-capture");
+  if (capBtn) capBtn.setAttribute("disabled", "");
+}
+
+function captureCameraFrame() {
+  const video = /** @type {HTMLVideoElement} */ (byId("camera-video"));
+  const canvas = /** @type {HTMLCanvasElement} */ (byId("camera-canvas"));
+  if (!video.videoWidth || !video.videoHeight) return;
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  canvas.toBlob(
+    (blob) => {
+      if (!blob) return;
+      const file = new File([blob], "camera-notice.jpg", { type: "image/jpeg" });
+      stopCamera();
+      setInputMode("upload");
+      selectPdf(file);
+    },
+    "image/jpeg",
+    0.92
+  );
+}
+
+function bindVisionInspector() {
+  byId("vision-inspect-btn").addEventListener("click", inspectCurrentImage);
+}
+
+async function inspectCurrentImage() {
+  if (!state.selectedFile || !state.selectedFile.type.startsWith("image/")) {
+    showToast("Upload or capture a notice photo first.", "info");
+    return;
+  }
+  const btn = byId("vision-inspect-btn");
+  btn.setAttribute("disabled", "");
+  btn.textContent = "Scanning…";
+  setText("vision-inspect-note", "Running Gemini Vision + Google Cloud Vision OCR block detection…");
+  try {
+    const form = new FormData();
+    form.append("file", state.selectedFile, state.selectedFile.name);
+    form.append("language", state.language);
+    const data = await api("/api/vision/inspect", { method: "POST", body: form, timeout: 45000 });
+    const container = byId("vision-boxes");
+    container.textContent = "";
+    const blocks = data.blocks || [];
+    blocks.forEach((b, idx) => {
+      const box = el("div", "vision-box");
+      box.style.left = (b.x * 100).toFixed(2) + "%";
+      box.style.top = (b.y * 100).toFixed(2) + "%";
+      box.style.width = (b.width * 100).toFixed(2) + "%";
+      box.style.height = (b.height * 100).toFixed(2) + "%";
+      box.title = b.text;
+      if (idx < 6) {
+        const tag = el(
+          "span",
+          "vision-box-tag",
+          b.confidence > 0 ? Math.round(b.confidence * 100) + "%" : "Block " + (idx + 1)
+        );
+        box.appendChild(tag);
+      }
+      container.appendChild(box);
+    });
+    const modeNote = data.cloud_vision_configured && !data.cloud_vision_is_mock
+      ? "Google Cloud Vision detected " + blocks.length + " OCR blocks in " + data.latency_ms + " ms."
+      : "Showing " + blocks.length + " estimated layout blocks (" + data.cloud_vision_provider + ").";
+    setText("vision-inspect-note", data.warning ? modeNote + " " + data.warning : modeNote);
+    showToast("Vision inspection complete.", "success");
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    setText("vision-inspect-note", apiError.message || "Vision inspection could not complete.");
+    showToast(apiError.message || "Vision inspection failed.", "error");
+  } finally {
+    btn.removeAttribute("disabled");
+    btn.textContent = "Inspect OCR Boxes";
+  }
+}
+
+/** @type {WebSocket | null} */
+let liveSocket = null;
+
+function bindAskCompanion() {
+  byId("ask-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = inputById("ask-input");
+    const q = input.value.trim();
+    if (!q) return;
+    input.value = "";
+    sendAskQuestion(q);
+  });
+
+  document.querySelectorAll("[data-ask-prompt]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const prompt = /** @type {HTMLElement} */ (btn).dataset.askPrompt;
+      if (prompt) sendAskQuestion(prompt);
+    });
+  });
+
+  byId("live-connect-btn").addEventListener("click", toggleLiveSession);
+}
+
+async function toggleLiveSession() {
+  if (liveSocket && liveSocket.readyState === WebSocket.OPEN) {
+    liveSocket.close();
+    liveSocket = null;
+    setText("live-connect-btn", "Start Live Session");
+    setText("live-status-note", "Live session closed. You can still ask questions via Gemini Q&A.");
+    return;
+  }
+  const btn = byId("live-connect-btn");
+  btn.setAttribute("disabled", "");
+  btn.textContent = "Connecting…";
+  try {
+    const tokenData = await api("/api/live/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        language: state.language,
+        notice_summary: state.analysis ? state.analysis.summary_body : "",
+      }),
+      timeout: 20000,
+    });
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(proto + "//" + window.location.host + (tokenData.ws_bridge_path || "/api/live/ws"));
+    ws.addEventListener("open", () => {
+      liveSocket = ws;
+      btn.removeAttribute("disabled");
+      btn.textContent = "Disconnect Live";
+      const tokenNote = tokenData.token ? "Ephemeral token minted · " : "";
+      setText(
+        "live-status-note",
+        tokenNote + "Gemini Live companion connected (" + tokenData.model + "). Ask anything below!"
+      );
+      showToast("Live companion connected.", "success");
+    });
+    ws.addEventListener("message", (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "reply") {
+          appendAskMessage("bot", msg.text, {
+            provider: msg.provider,
+            model: msg.model,
+            latency_ms: msg.latency_ms,
+            is_mock: msg.is_mock,
+          });
+          if (msg.audio_base64 && !msg.audio_is_mock) {
+            playBase64Audio(msg.audio_base64, msg.audio_mime_type || "audio/wav");
+          } else if (msg.audio_is_mock && inputById("ask-speak-toggle").checked) {
+            speakText(msg.text, state.language);
+          }
+        }
+      } catch (err) {
+        /* Ignore malformed websocket frame */
+      }
+    });
+    ws.addEventListener("close", () => {
+      liveSocket = null;
+      btn.removeAttribute("disabled");
+      btn.textContent = "Start Live Session";
+    });
+  } catch (error) {
+    btn.removeAttribute("disabled");
+    btn.textContent = "Start Live Session";
+    showToast("Could not connect live session; falling back to standard Q&A.", "info");
+  }
+}
+
+/**
+ * @param {"user" | "bot"} role
+ * @param {string} text
+ * @param {{ provider?: string, model?: string, latency_ms?: number, is_mock?: boolean, actions?: string[] }} [meta]
+ */
+function appendAskMessage(role, text, meta = {}) {
+  const thread = byId("ask-thread");
+  if (thread.firstElementChild && thread.firstElementChild.classList.contains("field-hint")) {
+    thread.textContent = "";
+  }
+  const bubble = el("div", "ask-msg " + (role === "user" ? "is-user" : "is-bot"));
+  bubble.appendChild(el("p", "", text));
+  if (meta.actions && meta.actions.length) {
+    const ul = el("ul", "ask-actions-list");
+    for (const act of meta.actions) ul.appendChild(el("li", "", act));
+    bubble.appendChild(ul);
+  }
+  if (role === "bot" && (meta.provider || meta.model)) {
+    const metaRow = el(
+      "div",
+      "ask-msg-meta",
+      [
+        meta.model || "",
+        meta.provider || "",
+        meta.is_mock ? "offline fallback" : "live",
+        meta.latency_ms ? meta.latency_ms + " ms" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    );
+    bubble.appendChild(metaRow);
+  }
+  thread.appendChild(bubble);
+  thread.scrollTop = thread.scrollHeight;
+}
+
+async function sendAskQuestion(question) {
+  if (!state.analysis) {
+    showToast("Decode a notice first before asking follow-up questions.", "info");
+    return;
+  }
+  appendAskMessage("user", question);
+  const speak = inputById("ask-speak-toggle").checked;
+
+  if (liveSocket && liveSocket.readyState === WebSocket.OPEN) {
+    liveSocket.send(
+      JSON.stringify({
+        type: "turn",
+        text: question,
+        language: state.language,
+        notice_text: state.analysis.original_text,
+        notice_type: state.analysis.notice_type,
+        summary_body: state.analysis.summary_body,
+        speak,
+      })
+    );
+    return;
+  }
+
+  const submitBtn = byId("ask-submit");
+  submitBtn.setAttribute("disabled", "");
+  submitBtn.textContent = "…";
+  try {
+    const res = await api("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question,
+        notice_text: state.analysis.original_text,
+        language: state.language,
+        notice_type: state.analysis.notice_type,
+        summary_body: state.analysis.summary_body,
+      }),
+      timeout: 45000,
+    });
+    appendAskMessage("bot", res.answer, {
+      provider: res.provider,
+      model: res.model,
+      latency_ms: res.latency_ms,
+      is_mock: res.is_mock,
+      actions: res.suggested_actions,
+    });
+    if (speak) {
+      speakText(res.answer, state.language);
+    }
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    appendAskMessage("bot", apiError.message || "Could not answer right now.", {
+      provider: "error",
+    });
+  } finally {
+    submitBtn.removeAttribute("disabled");
+    submitBtn.textContent = "Ask";
+  }
+}
+
+function playBase64Audio(b64, mimeType) {
+  try {
+    const bin = window.atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.play().catch(() => {});
+  } catch (err) {
+    /* Ignore audio playback failure */
+  }
+}
+
+function bindReplyCustomizer() {
+  byId("reply-customize-btn").addEventListener("click", customizeReplyDraft);
+}
+
+async function customizeReplyDraft() {
+  if (!state.analysis) return;
+  const facts = textareaById("reply-user-facts").value.trim();
+  if (facts.length < 3) {
+    showToast("Add a short note about your situation or payment first.", "info");
+    return;
+  }
+  const btn = byId("reply-customize-btn");
+  btn.setAttribute("disabled", "");
+  btn.textContent = "Tailoring…";
+  setText("reply-customize-status", "Asking Gemini to incorporate your facts safely…");
+  try {
+    const res = await api("/api/reply/customize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        notice_type: state.analysis.notice_type,
+        base_template: state.analysis.reply ? state.analysis.reply.template : "",
+        user_facts: facts,
+        sender_name: inputById("reply-sender-name").value.trim(),
+        recipient_name: inputById("reply-recipient-name").value.trim(),
+        language: state.language,
+      }),
+      timeout: 45000,
+    });
+    setText("reply-template", res.customized_reply);
+    if (state.analysis.reply) state.analysis.reply.template = res.customized_reply;
+    setText(
+      "reply-customize-status",
+      (res.is_mock ? "Template fallback" : "Tailored by " + res.model) + " in " + res.latency_ms + " ms."
+    );
+    showToast("Preliminary reply updated.", "success");
+  } catch (error) {
+    const apiError = /** @type {ApiError} */ (error);
+    setText("reply-customize-status", apiError.message || "Could not tailor draft.");
+  } finally {
+    btn.removeAttribute("disabled");
+    btn.textContent = "Tailor draft with Gemini";
+  }
+}
+
+function bindLegalAidPreset() {
+  const btn = document.getElementById("aid-pune-preset");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const stateSelect = selectById("aid-state");
+    stateSelect.value = "Maharashtra";
+    populateDistricts();
+    selectById("aid-district").value = "Pune";
+    inputById("aid-district-other").value = "";
+    byId("aid-form").dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+  });
+}
+
+/* --------------------------------------------------------------------------
+   BRIEFCASE Full-Site i18n, Large-Print Accessibility & Senior Voice Helper
+   -------------------------------------------------------------------------- */
+
+/**
+ * @param {string} code
+ */
+function applyWebsiteLanguage(code) {
+  const catalog = /** @type {Record<string, Record<string, string>> | undefined} */ (
+    /** @type {any} */ (window).BRIEFCASE_I18N
+  );
+  if (!catalog) return;
+  const dict = catalog[code] || catalog.en;
+  if (!dict) return;
+
+  document.documentElement.lang = code;
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    const key = node.getAttribute("data-i18n");
+    if (key && dict[key]) {
+      node.textContent = dict[key];
+    }
+  });
+
+  const botInput = document.getElementById("voice-bot-input");
+  if (botInput && dict.botPlaceholder) {
+    botInput.setAttribute("placeholder", dict.botPlaceholder);
+  }
+  const mainInput = document.getElementById("espresso-question");
+  if (mainInput && dict.botPlaceholder) {
+    mainInput.setAttribute("placeholder", dict.botPlaceholder);
+  }
+  document.querySelectorAll(".bot-welcome-msg").forEach((welcomeNode) => {
+    if (dict.botWelcome) welcomeNode.textContent = dict.botWelcome;
+  });
+}
+
+function bindTextSizeToggle() {
+  const btn = document.getElementById("text-size-toggle");
+  if (!btn) return;
+  const saved = readStorage("briefcase.largeText") === "1";
+  document.documentElement.classList.toggle("is-large-text", saved);
+  btn.classList.toggle("is-active", saved);
+  btn.setAttribute("aria-pressed", String(saved));
+
+  btn.addEventListener("click", () => {
+    const next = !document.documentElement.classList.contains("is-large-text");
+    document.documentElement.classList.toggle("is-large-text", next);
+    btn.classList.toggle("is-active", next);
+    btn.setAttribute("aria-pressed", String(next));
+    writeStorage("briefcase.largeText", next ? "1" : "0");
+    showToast(next ? "Large text enabled for easier reading." : "Standard text size restored.", "info");
+  });
+}
+
+/** @type {any} */
+let botRecognition = null;
+/** @type {MediaRecorder | null} */
+let botMediaRecorder = null;
+/** @type {Blob[]} */
+let botAudioChunks = [];
+let botListening = false;
+
+function openVoiceBot(autoListen = false) {
+  const drawer = byId("voice-bot-drawer");
+  const fab = byId("voice-bot-fab");
+  drawer.removeAttribute("hidden");
+  fab.setAttribute("aria-expanded", "true");
+  if (autoListen && !botListening) {
+    toggleBotMic();
+  }
+}
+
+function closeVoiceBot() {
+  const drawer = byId("voice-bot-drawer");
+  const fab = byId("voice-bot-fab");
+  drawer.setAttribute("hidden", "");
+  fab.setAttribute("aria-expanded", "false");
+  stopBotMic();
+}
+
+function addBotBubble(role, text, isWelcome = false) {
+  const targets = ["voice-bot-messages", "main-bot-messages"];
+  /** @type {HTMLElement[]} */
+  const created = [];
+  for (const id of targets) {
+    const list = document.getElementById(id);
+    if (!list) continue;
+    const bubble = el("div", "bot-bubble " + (role === "user" ? "is-user" : "is-bot") + (isWelcome ? " bot-welcome-msg" : ""));
+    bubble.textContent = text;
+    list.appendChild(bubble);
+    list.scrollTop = list.scrollHeight;
+    created.push(bubble);
+  }
+  return {
+    set textContent(val) {
+      for (const node of created) node.textContent = val;
+    },
+  };
+}
+
+function bindVoiceChatbot() {
+  const fab = document.getElementById("voice-bot-fab");
+  const drawer = document.getElementById("voice-bot-drawer");
+  if (!fab || !drawer) return;
+
+  const catalog = /** @type {any} */ (window).BRIEFCASE_I18N || {};
+  const dict = catalog[state.language] || catalog.en || {};
+  addBotBubble("bot", dict.botWelcome || "Namaste! Tap the big mic button and ask me anything.", true);
+
+  fab.addEventListener("click", () => {
+    if (drawer.hasAttribute("hidden")) openVoiceBot(false);
+    else closeVoiceBot();
+  });
+  byId("voice-bot-close").addEventListener("click", closeVoiceBot);
+
+  const mainMicBtn = document.getElementById("main-bot-mic");
+  if (mainMicBtn) {
+    mainMicBtn.addEventListener("click", toggleBotMic);
+  }
+
+  const mainAutospeak = document.getElementById("main-bot-autospeak");
+  const drawerAutospeak = document.getElementById("voice-bot-autospeak");
+  if (mainAutospeak && drawerAutospeak) {
+    mainAutospeak.addEventListener("change", () => {
+      /** @type {HTMLInputElement} */ (drawerAutospeak).checked = /** @type {HTMLInputElement} */ (mainAutospeak).checked;
+    });
+    drawerAutospeak.addEventListener("change", () => {
+      /** @type {HTMLInputElement} */ (mainAutospeak).checked = /** @type {HTMLInputElement} */ (drawerAutospeak).checked;
+    });
+  }
+
+  const espressoForm = document.getElementById("espresso-quick-form");
+  if (espressoForm) {
+    espressoForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = inputById("espresso-question").value.trim();
+      if (q) {
+        handleBotUserText(q);
+        inputById("espresso-question").value = "";
+      }
+    });
+  }
+
+  byId("voice-bot-mic").addEventListener("click", toggleBotMic);
+
+  byId("voice-bot-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = inputById("voice-bot-input");
+    const q = input.value.trim();
+    if (!q) return;
+    input.value = "";
+    handleBotUserText(q);
+  });
+
+  document.querySelectorAll("[data-bot-intent]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const intent = /** @type {HTMLElement} */ (btn).dataset.botIntent || "";
+      handleBotIntent(intent);
+    });
+  });
+}
+
+function setBotMicUi(listening) {
+  botListening = listening;
+  const catalog = /** @type {any} */ (window).BRIEFCASE_I18N || {};
+  const dict = catalog[state.language] || catalog.en || {};
+  const label = listening ? (dict.botMicListening || "LISTENING… TAP TO STOP") : (dict.botMicIdle || "TAP & SPEAK YOUR QUESTION");
+
+  for (const [btnId, lblId] of [["voice-bot-mic", "voice-bot-mic-label"], ["main-bot-mic", "main-bot-mic-label"]]) {
+    const micBtn = document.getElementById(btnId);
+    if (micBtn) {
+      micBtn.classList.toggle("is-listening", listening);
+      micBtn.setAttribute("aria-pressed", String(listening));
+    }
+    const lblEl = document.getElementById(lblId);
+    if (lblEl) lblEl.textContent = label;
+  }
+}
+
+async function toggleBotMic() {
+  if (botListening) {
+    stopBotMic();
+    return;
+  }
+
+  const SpeechRec = /** @type {any} */ (window).SpeechRecognition || /** @type {any} */ (window).webkitSpeechRecognition;
+  if (SpeechRec) {
+    try {
+      const rec = new SpeechRec();
+      botRecognition = rec;
+      rec.lang = TTS_LANG[state.language] || "en-IN";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      setBotMicUi(true);
+      rec.onresult = (event) => {
+        const transcript = event.results && event.results[0] && event.results[0][0]
+          ? event.results[0][0].transcript
+          : "";
+        setBotMicUi(false);
+        if (transcript.trim()) {
+          handleBotUserText(transcript.trim());
+        }
+      };
+      rec.onerror = () => {
+        setBotMicUi(false);
+        startBotFallbackRecorder();
+      };
+      rec.onend = () => {
+        setBotMicUi(false);
+      };
+      rec.start();
+      return;
+    } catch (err) {
+      setBotMicUi(false);
+    }
+  }
+  await startBotFallbackRecorder();
+}
+
+async function startBotFallbackRecorder() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+    addBotBubble("bot", "Microphone is unavailable here. Please type your question below or tap one of the quick buttons above.");
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = pickRecordingMime();
+    const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    botMediaRecorder = recorder;
+    botAudioChunks = [];
+    setBotMicUi(true);
+    recorder.addEventListener("dataavailable", (e) => {
+      if (e.data && e.data.size > 0) botAudioChunks.push(e.data);
+    });
+    recorder.addEventListener("stop", async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      setBotMicUi(false);
+      const blob = new Blob(botAudioChunks, { type: recorder.mimeType || "audio/webm" });
+      if (!blob.size) return;
+      const form = new FormData();
+      form.append("file", blob, "helper-voice.webm");
+      form.append("language", state.language);
+      try {
+        const res = await api("/api/stt", { method: "POST", body: form, timeout: 45000 });
+        if (res.transcript) {
+          handleBotUserText(res.transcript);
+        }
+      } catch (err) {
+        addBotBubble("bot", "I could not hear that clearly. Please try again or type below.");
+      }
+    });
+    recorder.start();
+    window.setTimeout(() => {
+      if (botMediaRecorder && botMediaRecorder.state === "recording") {
+        botMediaRecorder.stop();
+      }
+    }, 8000);
+  } catch (err) {
+    setBotMicUi(false);
+    addBotBubble("bot", "Please allow microphone permission in your browser, or tap a quick button above.");
+  }
+}
+
+function stopBotMic() {
+  if (botRecognition) {
+    try {
+      botRecognition.stop();
+    } catch (e) {}
+    botRecognition = null;
+  }
+  if (botMediaRecorder && botMediaRecorder.state === "recording") {
+    try {
+      botMediaRecorder.stop();
+    } catch (e) {}
+  }
+  setBotMicUi(false);
+}
+
+/**
+ * @param {string} text
+ */
+async function botSpeakAnswer(text) {
+  const autoSpeak = document.getElementById("voice-bot-autospeak");
+  if (autoSpeak && !/** @type {HTMLInputElement} */ (autoSpeak).checked) return;
+  try {
+    const tts = await api("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text.slice(0, 600), language: state.language, speaker: "Kore", pace: 0.95 }),
+      timeout: 30000,
+    });
+    if (tts.audio_base64 && !tts.is_mock) {
+      playBase64Audio(tts.audio_base64, tts.mime_type || "audio/wav");
+      return;
+    }
+  } catch (err) {
+    /* Fall back cleanly to browser voice */
+  }
+  if ("speechSynthesis" in window) {
+    speakText(text, state.language);
+  }
+}
+
+/**
+ * @param {string} intent
+ */
+async function handleBotIntent(intent) {
+  if (intent === "aid") {
+    setPage("legal-aid", true);
+    const preset = document.getElementById("aid-pune-preset");
+    if (preset) preset.click();
+    const reply = "I have opened Free Legal Aid for you. You can also call the free national helpline 15100.";
+    addBotBubble("bot", reply);
+    botSpeakAnswer(reply);
+    return;
+  }
+  if (intent === "call") {
+    const reply = "The free NALSA Legal Aid helpline number is 15100. You can tap 'Call Helpline 15100' or visit your District Legal Services Authority.";
+    addBotBubble("bot", reply);
+    botSpeakAnswer(reply);
+    return;
+  }
+  if (intent === "upload") {
+    setPage("workspace", true);
+    setInputMode("upload");
+    window.setTimeout(() => byId("workspace").scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    const reply = "I opened the Photo and PDF upload box for you. Tap the large box to pick a photo of your notice, then press Explain This Notice.";
+    addBotBubble("bot", reply);
+    botSpeakAnswer(reply);
+    return;
+  }
+  if (intent === "deadline") {
+    if (state.analysis && state.analysis.deadlines && state.analysis.deadlines.length) {
+      const d = state.analysis.deadlines[0];
+      const reply = "Your earliest deadline is " + d.date_display + " (" + d.days_remaining + " days left) for: " + d.label + ".";
+      addBotBubble("bot", reply);
+      botSpeakAnswer(reply);
+    } else {
+      const reply = "Please upload or paste your notice first so I can find the exact last date for you. Or click one of the sample buttons at the top to try!";
+      addBotBubble("bot", reply);
+      botSpeakAnswer(reply);
+    }
+    return;
+  }
+  if (intent === "explain") {
+    if (state.analysis) {
+      const reply = state.analysis.summary_body;
+      addBotBubble("bot", reply);
+      botSpeakAnswer(reply);
+    } else {
+      setPage("workspace", true);
+      const reply = "To explain your notice, upload a photo, use your camera, or tap one of the sample buttons on the screen.";
+      addBotBubble("bot", reply);
+      botSpeakAnswer(reply);
+    }
+  }
+}
+
+/**
+ * @param {string} question
+ */
+async function handleBotUserText(question) {
+  addBotBubble("user", question);
+  const lower = question.toLowerCase();
+
+  if (lower.includes("legal aid") || lower.includes("15100") || lower.includes("dlsa") || lower.includes("free lawyer") || lower.includes("मदत") || lower.includes("मदद")) {
+    await handleBotIntent("aid");
+    return;
+  }
+  if (lower.includes("upload") || lower.includes("photo") || lower.includes("camera") || lower.includes("फोटो")) {
+    await handleBotIntent("upload");
+    return;
+  }
+  if ((lower.includes("deadline") || lower.includes("last date") || lower.includes("तारीख")) && state.analysis) {
+    await handleBotIntent("deadline");
+    return;
+  }
+
+  const noticeText = state.analysis
+    ? state.analysis.original_text
+    : "Citizen inquiry on BRIEFCASE legal aid portal: " + question;
+  const noticeType = state.analysis ? state.analysis.notice_type : "generic";
+  const summaryBody = state.analysis
+    ? state.analysis.summary_body
+    : "The user has not uploaded a document yet and is asking a general question about Indian legal notices or how to use BRIEFCASE.";
+
+  const thinking = addBotBubble("bot", "Thinking…");
+  try {
+    const res = await api("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question,
+        notice_text: noticeText,
+        language: state.language,
+        notice_type: noticeType,
+        summary_body: summaryBody,
+      }),
+      timeout: 45000,
+    });
+    thinking.textContent = res.answer;
+    botSpeakAnswer(res.answer);
+  } catch (err) {
+    thinking.textContent = "Please call free legal aid helpline 15100 or upload your notice on the main screen so I can help.";
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Smart Personal Deadline Reminders, Point Highlighter & Personalised Guide
+   -------------------------------------------------------------------------- */
+
+const REMINDERS_KEY = "briefcase.reminders";
+
+/**
+ * @returns {Array<{ id: string, title: string, date: string, dateDisplay: string, createdAt: string }>}
+ */
+function readReminders() {
+  try {
+    const raw = readStorage(REMINDERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+/**
+ * @param {Array<any>} list
+ */
+function writeReminders(list) {
+  writeStorage(REMINDERS_KEY, JSON.stringify(list.slice(0, 20)));
+}
+
+function playReminderChime() {
+  try {
+    const Ctx = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.46);
+  } catch (err) {
+    /* AudioContext may be blocked until user gesture */
+  }
+}
+
+function sendBrowserAlert(title, body) {
+  playReminderChime();
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification(title, { body });
+    } catch (err) {
+      /* Ignore notification error */
+    }
+  }
+}
+
+function bindSmartReminders() {
+  const enableBtn = document.getElementById("enable-smart-reminder");
+  const testBtn = document.getElementById("test-smart-reminder");
+  const bannerRead = document.getElementById("banner-read-reminder");
+  const bannerDismiss = document.getElementById("banner-dismiss-reminder");
+
+  if (enableBtn) {
+    enableBtn.addEventListener("click", async () => {
+      if (!state.analysis || !(state.analysis.deadlines || []).length) {
+        showToast("Decode a notice with a deadline first.", "info");
+        return;
+      }
+      if ("Notification" in window && Notification.permission === "default") {
+        try {
+          await Notification.requestPermission();
+        } catch (err) {}
+      }
+      const d = state.analysis.deadlines[0];
+      const list = readReminders();
+      const id = state.analysis.notice_type + ":" + d.date;
+      if (!list.some((r) => r.id === id)) {
+        list.unshift({
+          id,
+          title: state.analysis.notice_type_label,
+          date: d.date,
+          dateDisplay: d.date_display || d.date,
+          createdAt: new Date().toISOString(),
+        });
+        writeReminders(list);
+      }
+      setText(
+        "smart-reminder-status",
+        "Smart reminder saved for " + (d.date_display || d.date) + " (alerts at 7d, 3d, 1d & due day)."
+      );
+      renderSavedReminders();
+      checkDueReminders();
+      sendBrowserAlert("BRIEFCASE Smart Reminder Set", state.analysis.notice_type_label + " due " + (d.date_display || d.date));
+      showToast("Personal deadline reminder saved!", "success");
+    });
+  }
+
+  if (testBtn) {
+    testBtn.addEventListener("click", async () => {
+      if ("Notification" in window && Notification.permission === "default") {
+        try {
+          await Notification.requestPermission();
+        } catch (err) {}
+      }
+      const d = state.analysis && state.analysis.deadlines && state.analysis.deadlines[0];
+      const msg = d
+        ? "Reminder: Your reply deadline for " + state.analysis.notice_type_label + " is " + (d.date_display || d.date) + "."
+        : "Reminder: Check your legal notice reply deadline and call 15100 if you need help.";
+      sendBrowserAlert("BRIEFCASE Deadline Alert", msg);
+      showToast(msg, "info");
+      if ("speechSynthesis" in window) speakText(msg, state.language);
+    });
+  }
+
+  if (bannerRead) {
+    bannerRead.addEventListener("click", () => {
+      const text = byId("smart-reminder-banner-text").textContent || "";
+      if (text) speakText(text, state.language);
+    });
+  }
+  if (bannerDismiss) {
+    bannerDismiss.addEventListener("click", () => {
+      show("smart-reminder-banner", false);
+    });
+  }
+  renderSavedReminders();
+}
+
+function renderSavedReminders() {
+  const container = document.getElementById("saved-reminders-list");
+  if (!container) return;
+  container.textContent = "";
+  const list = readReminders();
+  for (const item of list) {
+    const row = el("div", "saved-reminder-row");
+    const info = el("span", "", "⏰ " + item.title + " — Due " + item.dateDisplay);
+    const del = el("button", "button tiny", "Remove");
+    del.type = "button";
+    del.addEventListener("click", () => {
+      writeReminders(readReminders().filter((r) => r.id !== item.id));
+      renderSavedReminders();
+      checkDueReminders();
+    });
+    row.appendChild(info);
+    row.appendChild(del);
+    container.appendChild(row);
+  }
+}
+
+function checkDueReminders() {
+  const banner = document.getElementById("smart-reminder-banner");
+  if (!banner) return;
+  const list = readReminders();
+  if (!list.length) {
+    banner.setAttribute("hidden", "");
+    return;
+  }
+  const now = new Date();
+  const urgent = list.find((item) => {
+    const due = new Date(item.date + "T23:59:59");
+    const diffDays = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    return diffDays <= 15;
+  });
+  if (!urgent) {
+    banner.setAttribute("hidden", "");
+    return;
+  }
+  const due = new Date(urgent.date + "T23:59:59");
+  const diffDays = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  const when = diffDays < 0 ? "Deadline passed" : diffDays === 0 ? "Due TODAY" : diffDays + " days left";
+  setText(
+    "smart-reminder-banner-text",
+    urgent.title + " (" + urgent.dateDisplay + ") — " + when + ". Open Reply Draft or call 15100."
+  );
+  banner.removeAttribute("hidden");
+}
+
+let activeHighlightFilter = "all";
+
+function bindHighlightFilters() {
+  document.querySelectorAll("[data-hl-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeHighlightFilter = /** @type {HTMLElement} */ (btn).dataset.hlFilter || "all";
+      document.querySelectorAll("[data-hl-filter]").forEach((other) => {
+        other.classList.toggle("is-active", other === btn);
+      });
+      if (state.analysis) {
+        renderHighlightedNotice(state.analysis.original_text || "", activeHighlightFilter);
+      }
+    });
+  });
+}
+
+/**
+ * Safely highlight critical amounts, deadlines, statutes, and risks without innerHTML.
+ * @param {string} text
+ * @param {string} filter
+ */
+function renderHighlightedNotice(text, filter = "all") {
+  const box = document.getElementById("highlighted-notice-box");
+  if (!box) return;
+  box.textContent = "";
+  if (!text) return;
+
+  const rules = [
+    { kind: "money", cls: "hl-money", regex: /(?:Rs\.?|INR|₹)\s*[\d,]+(?:\.\d{1,2})?/gi },
+    { kind: "deadline", cls: "hl-deadline", regex: /(?:within\s+\d+\s+days?|on\s+or\s+before\s+[^\n,.]+|\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b)/gi },
+    { kind: "statute", cls: "hl-statute", regex: /(?:Section\s+\d+[A-Za-z0-9()/-]*|Negotiable\s+Instruments\s+Act(?:,\s*\d{4})?|SARFAESI\s+Act(?:,\s*\d{4})?|Transfer\s+of\s+Property\s+Act(?:,\s*\d{4})?|Consumer\s+Protection\s+Act(?:,\s*\d{4})?|CGST\s+Act(?:,\s*\d{4})?|BNSS(?:,\s*\d{4})?|Industrial\s+Disputes\s+Act(?:,\s*\d{4})?)/gi },
+    { kind: "risk", cls: "hl-risk", regex: /(?:criminal\s+proceedings|eviction\s+suit|eviction|recovery\s+action|penalty|dishonour(?:ed)?|insufficient\s+funds|non-performing\s+asset|wrongful\s+termination)/gi },
+  ];
+
+  /** @type {Array<{ start: number, end: number, cls: string }>} */
+  const matches = [];
+  for (const rule of rules) {
+    if (filter !== "all" && filter !== rule.kind) continue;
+    let m;
+    while ((m = rule.regex.exec(text)) !== null) {
+      matches.push({ start: m.index, end: m.index + m[0].length, cls: rule.cls });
+    }
+  }
+  matches.sort((a, b) => a.start - b.start || b.end - a.end);
+
+  let cursor = 0;
+  for (const seg of matches) {
+    if (seg.start < cursor) continue;
+    if (seg.start > cursor) {
+      box.appendChild(document.createTextNode(text.slice(cursor, seg.start)));
+    }
+    const mark = document.createElement("mark");
+    mark.className = seg.cls;
+    mark.textContent = text.slice(seg.start, seg.end);
+    box.appendChild(mark);
+    cursor = seg.end;
+  }
+  if (cursor < text.length) {
+    box.appendChild(document.createTextNode(text.slice(cursor)));
+  }
+}
+
+function bindPersonalizedGuide() {
+  const genBtn = document.getElementById("personalized-generate");
+  const speakBtn = document.getElementById("personalized-speak");
+  if (genBtn) {
+    genBtn.addEventListener("click", () => loadPersonalizedGuide());
+  }
+  if (speakBtn) {
+    speakBtn.addEventListener("click", () => {
+      const first = byId("personalized-first-step").textContent || "";
+      const items = Array.from(byId("personalized-plan").querySelectorAll("li"))
+        .map((li) => li.textContent)
+        .join(". ");
+      if (first || items) speakText(first + ". " + items, state.language);
+    });
+  }
+}
+
+async function loadPersonalizedGuide() {
+  if (!state.analysis) return;
+  const statusEl = document.getElementById("personalized-status");
+  const outEl = document.getElementById("personalized-output");
+  const speakBtn = document.getElementById("personalized-speak");
+  const genBtn = document.getElementById("personalized-generate");
+  if (!statusEl || !outEl || !genBtn) return;
+
+  genBtn.setAttribute("disabled", "");
+  statusEl.textContent = "Preparing your personalised step-by-step guide…";
+
+  try {
+    const profile = selectById("personalized-profile").value;
+    const situation = inputById("personalized-situation").value.trim();
+    const res = await api("/api/guide/personalized", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        notice_type: state.analysis.notice_type,
+        notice_text: state.analysis.original_text,
+        summary_body: state.analysis.summary_body,
+        user_profile: profile,
+        user_situation: situation,
+        language: state.language,
+      }),
+      timeout: 45000,
+    });
+
+    setText("personalized-first-step", res.first_step || "");
+    const planList = byId("personalized-plan");
+    planList.textContent = "";
+    for (const step of res.action_plan || []) planList.appendChild(el("li", "", step));
+
+    const avoidList = byId("personalized-avoid");
+    avoidList.textContent = "";
+    for (const item of res.avoid_list || []) avoidList.appendChild(el("li", "", item));
+
+    const docsList = byId("personalized-docs");
+    docsList.textContent = "";
+    for (const doc of res.documents_needed || []) docsList.appendChild(el("li", "", doc));
+
+    outEl.removeAttribute("hidden");
+    if (speakBtn) speakBtn.removeAttribute("hidden");
+    statusEl.textContent =
+      (res.is_mock ? "Playbook personalised guide" : "Personalised by " + res.model) +
+      " (" + res.latency_ms + " ms).";
+  } catch (err) {
+    const apiError = /** @type {ApiError} */ (err);
+    statusEl.textContent = apiError.message || "Could not prepare personalised guide.";
+  } finally {
+    genBtn.removeAttribute("disabled");
   }
 }
 

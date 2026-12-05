@@ -51,6 +51,9 @@ def temporary_server() -> Iterator[str]:
             "APP_PORT": str(port),
             "RATE_LIMIT_ANALYZE": "1000",
             "RATE_LIMIT_VOICE": "1000",
+            # The smoke test asserts deterministic offline fallbacks, so it must
+            # not inherit a developer's live key from the shell or .env.
+            "GEMINI_API_KEY": "",
             "PYTHONUNBUFFERED": "1",
         }
     )
@@ -405,6 +408,70 @@ def run_checks(base_url: str) -> int:
         if payload.get("error", {}).get("code") != "not_found":
             raise AssertionError("API 404 did not return not_found")
 
+    def suitcase_demo_and_extensions() -> None:
+        demo = checker.get("/demo")
+        assert_status(demo, 200)
+        if "BRIEFCASE" not in demo.text:
+            raise AssertionError("/demo does not contain BRIEFCASE")
+
+        telemetry = checker.get("/api/demo/telemetry")
+        assert_status(telemetry, 200)
+        tel_payload = checker.json(telemetry)
+        if tel_payload.get("app_name") != "BRIEFCASE" or len(tel_payload.get("features", [])) < 6:
+            raise AssertionError("demo telemetry is incomplete")
+
+        qa = checker.post(
+            "/api/ask",
+            json={
+                "question": "What should I do before the deadline?",
+                "notice_text": "Legal notice under Section 138 for Rs. 50,000 within 15 days.",
+                "language": "en",
+                "notice_type": "cheque_bounce",
+            },
+        )
+        assert_status(qa, 200)
+        if not checker.json(qa).get("is_mock"):
+            raise AssertionError("offline /api/ask should report is_mock=true")
+
+        reply = checker.post(
+            "/api/reply/customize",
+            json={
+                "notice_type": "cheque_bounce",
+                "base_template": "To [Sender], From [Your Name].",
+                "user_facts": "Paid Rs. 10,000.",
+                "sender_name": "XYZ Bank",
+                "recipient_name": "Anita Patil",
+                "language": "en",
+            },
+        )
+        assert_status(reply, 200)
+        if "Anita Patil" not in checker.json(reply).get("customized_reply", ""):
+            raise AssertionError("/api/reply/customize did not populate recipient name")
+
+        ics = checker.get(
+            "/api/calendar/ics",
+            params={"title": "Reply Deadline", "date_iso": "2026-12-20"},
+        )
+        assert_status(ics, 200)
+        if "BEGIN:VCALENDAR" not in ics.text:
+            raise AssertionError("/api/calendar/ics did not return valid ICS")
+
+        pguide = checker.post(
+            "/api/guide/personalized",
+            json={
+                "notice_type": "cheque_bounce",
+                "notice_text": "Section 138 notice for Rs. 50,000 within 15 days.",
+                "summary_body": "Cheque bounce demand.",
+                "user_profile": "senior_citizen",
+                "user_situation": "Need extra days",
+                "language": "en",
+            },
+        )
+        assert_status(pguide, 200)
+        pg_payload = checker.json(pguide)
+        if not pg_payload.get("first_step") or not pg_payload.get("action_plan"):
+            raise AssertionError("/api/guide/personalized returned incomplete plan")
+
     checks = [
         ("home page and security headers", home_page),
         ("static CSS and JavaScript", static_assets),
@@ -422,6 +489,7 @@ def run_checks(base_url: str) -> int:
         ("offline text-to-speech", tts),
         ("offline speech-to-text", stt),
         ("HTML and JSON error pages", error_pages),
+        ("Suitcase /demo and extensions", suitcase_demo_and_extensions),
     ]
 
     print(f"NyayaDost smoke test against {base_url}")

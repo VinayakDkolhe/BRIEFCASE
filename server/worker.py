@@ -30,7 +30,7 @@ from server.services.object_store import get_object_store
 from server.services.ocr import OCRUnavailable, ocr_pdf_bytes
 from server.services.purge import purge_expired
 from server.services.reminders import send_due_reminders
-from server.services.sarvam_service import get_sarvam_service
+from server.services.gemini_service import get_gemini_service
 from server.services.simplifier import analyze_notice
 
 logging.basicConfig(level=logging.INFO)
@@ -176,7 +176,7 @@ def _process_tts(job_id: str, user_id: str, text: str, language: str, speaker: s
     try:
         _set_job(db, job_id, status="running")
         db.commit()
-        result = get_sarvam_service().text_to_speech(text, language, speaker, 1.0)
+        result = get_gemini_service().text_to_speech(text, language, speaker, 1.0)
         suffix = ".mp3" if "mpeg" in result.mime_type else ".wav"
         key = stable_object_key(f"users/{user_id}/audio", suffix)
         get_object_store().put(key, result.audio, result.mime_type)

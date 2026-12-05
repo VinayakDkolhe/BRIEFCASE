@@ -5,6 +5,9 @@ python-dotenv==1.2.4
 pypdf==6.21.4
 python-multipart==0.0.33
 
+# Gemini: vision, translation, TTS, and transcription (Interactions API)
+google-genai>=3.7.0
+
 # Accounts, cases, and persistence
 SQLAlchemy==2.0.41
 psycopg[binary]==3.2.9

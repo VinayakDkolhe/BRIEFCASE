@@ -74,5 +74,5 @@ def validation_message(errors: list[dict[str, Any]]) -> tuple[str, str | None]:
     field = friendly_fields.get(location, location.replace("_", " ") or "the form")
     return (
         f"Please check {field}. {raw_message}.",
-        "Nothing was sent to Sarvam. Correct the form and try again.",
+        "Nothing was sent to Gemini. Correct the form and try again.",
     )
