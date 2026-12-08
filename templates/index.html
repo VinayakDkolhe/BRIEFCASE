@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/styles.css?v=15">
+  <link rel="stylesheet" href="/static/css/styles.css?v=16">
   <script src="/static/js/page-init.js?v=3"></script>
   <script src="/static/js/i18n.js?v=2" defer></script>
-  <script src="/static/js/app.js?v=15" defer></script>
+  <script src="/static/js/app.js?v=16" defer></script>
 </head>
 <body>
   <!-- Full-Screen Theme-Matched Briefcase Transition Overlay -->
@@ -81,6 +81,15 @@
       </button>
     </div>
   </header>
+
+  <!-- Compact animated Briefcase loader pill shown automatically whenever data is loading -->
+  <div class="mini-briefcase-loader" id="mini-briefcase-loader" aria-hidden="true" hidden>
+    <span class="mini-briefcase-anim is-sm" aria-hidden="true">
+      <span class="mb-paper"></span>
+      <span class="mb-body"></span>
+      <span class="mb-lid"><span class="mb-handle"></span><span class="mb-clasps"></span></span>
+    </span>
+  </div>
 
   <div class="mobile-nav-drawer" id="mobile-nav-drawer" hidden>
     <nav class="mobile-nav-links" aria-label="Mobile navigation">
@@ -289,7 +298,13 @@
           </div>
 
           <div class="processing" id="processing" hidden aria-live="polite">
-            <div class="processing-seal" aria-hidden="true"></div>
+            <div class="processing-seal" aria-hidden="true">
+              <span class="mini-briefcase-anim is-lg">
+                <span class="mb-paper"></span>
+                <span class="mb-body"></span>
+                <span class="mb-lid"><span class="mb-handle"></span><span class="mb-clasps"></span></span>
+              </span>
+            </div>
             <p class="processing-title">Reading your notice carefully…</p>
             <ol class="processing-stages" id="processing-stages">
               <li data-stage="parse"><span class="stage-mark" aria-hidden="true"></span><div><strong>Reading document &amp; clauses</strong><p>Finding sender, dates, money amount, and legal sections.</p></div></li>
@@ -328,6 +343,15 @@
                 <div class="badge-row" id="badge-row"></div>
               </div>
             </header>
+
+  <!-- Compact animated Briefcase loader pill shown automatically whenever data is loading -->
+  <div class="mini-briefcase-loader" id="mini-briefcase-loader" aria-hidden="true" hidden>
+    <span class="mini-briefcase-anim is-sm" aria-hidden="true">
+      <span class="mb-paper"></span>
+      <span class="mb-body"></span>
+      <span class="mb-lid"><span class="mb-handle"></span><span class="mb-clasps"></span></span>
+    </span>
+  </div>
 
             <div class="result-warning" id="result-warning" hidden></div>
 
@@ -698,7 +722,14 @@
       </div>
 
       <div class="guide-content" id="guide-content" aria-live="polite">
-        <div class="loading-block" id="guide-loading" hidden><span class="mini-spinner" aria-hidden="true"></span> Opening guide…</div>
+        <div class="loading-block" id="guide-loading" hidden>
+          <span class="mini-briefcase-anim is-sm" aria-hidden="true">
+            <span class="mb-paper"></span>
+            <span class="mb-body"></span>
+            <span class="mb-lid"><span class="mb-handle"></span><span class="mb-clasps"></span></span>
+          </span>
+          Opening guide…
+        </div>
         <div class="guide-empty" id="guide-empty">
           <p>Choose a notice type to see clear steps, documents to collect, timeline, and when to call a lawyer.</p>
         </div>
@@ -878,7 +909,14 @@
             <h3 id="cases-list-title">Saved cases</h3>
             <span class="panel-note" id="cases-count">0 cases</span>
           </div>
-          <div class="loading-block" id="cases-loading" hidden><span class="mini-spinner" aria-hidden="true"></span> Loading your cases…</div>
+          <div class="loading-block" id="cases-loading" hidden>
+            <span class="mini-briefcase-anim is-sm" aria-hidden="true">
+              <span class="mb-paper"></span>
+              <span class="mb-body"></span>
+              <span class="mb-lid"><span class="mb-handle"></span><span class="mb-clasps"></span></span>
+            </span>
+            Loading your cases…
+          </div>
           <div class="cases-empty" id="cases-empty">
             <p>Sign in to see your saved cases. When you save an explanation, its deadlines appear here.</p>
           </div>

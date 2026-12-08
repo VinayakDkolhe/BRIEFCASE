@@ -273,6 +273,22 @@ class ApiError extends Error {
   }
 }
 
+let activeApiLoads = 0;
+
+function beginMiniBriefcaseLoad() {
+  activeApiLoads += 1;
+  const loader = document.getElementById("mini-briefcase-loader");
+  if (loader) loader.removeAttribute("hidden");
+}
+
+function endMiniBriefcaseLoad() {
+  activeApiLoads = Math.max(0, activeApiLoads - 1);
+  if (activeApiLoads === 0) {
+    const loader = document.getElementById("mini-briefcase-loader");
+    if (loader) loader.setAttribute("hidden", "");
+  }
+}
+
 /**
  * Fetch JSON with a timeout and a single, friendly error shape.
  * @param {string} path
@@ -286,6 +302,7 @@ async function api(path, options = {}) {
   const headers = new Headers(init.headers || {});
   if (!headers.has("Accept")) headers.set("Accept", "application/json");
 
+  beginMiniBriefcaseLoad();
   try {
     const response = await fetch(path, { ...init, headers, signal: controller.signal });
     const raw = await response.text();
@@ -326,6 +343,7 @@ async function api(path, options = {}) {
     });
   } finally {
     window.clearTimeout(timer);
+    endMiniBriefcaseLoad();
   }
 }
 
@@ -3018,34 +3036,8 @@ function bindNavigation() {
     if (page) {
       e.preventDefault();
       closeMobileMenu();
-      const currentPage = document.documentElement.getAttribute("data-page") || "workspace";
-      if (page !== currentPage) {
-        playBriefcaseOpen({
-          mode: "switch",
-          onMidpoint: () => setPage(page, true),
-        });
-      } else {
-        setPage(page, true);
-      }
+      setPage(page, true);
       return;
-    }
-
-    // Play closing briefcase animation before full navigation away from the SPA
-    if (
-      href &&
-      !href.startsWith("#") &&
-      !href.startsWith("mailto:") &&
-      !href.startsWith("tel:") &&
-      !href.startsWith("javascript:") &&
-      !e.metaKey &&
-      !e.ctrlKey &&
-      !e.shiftKey &&
-      !e.altKey
-    ) {
-      e.preventDefault();
-      playBriefcaseClose(() => {
-        window.location.href = link.href;
-      });
     }
   });
 
@@ -3053,15 +3045,7 @@ function bindNavigation() {
   if (brand) {
     brand.addEventListener("click", (e) => {
       e.preventDefault();
-      const currentPage = document.documentElement.getAttribute("data-page") || "workspace";
-      if (currentPage !== "workspace") {
-        playBriefcaseOpen({
-          mode: "switch",
-          onMidpoint: () => setPage("workspace", true),
-        });
-      } else {
-        setPage("workspace", true);
-      }
+      setPage("workspace", true);
     });
   }
 
@@ -4695,7 +4679,7 @@ function initBriefcaseAnimations() {
     stage.setAttribute("hidden", "");
   });
 
-  // First-time site open animation
+  // Play the full-screen briefcase opening animation ONLY on initial website open
   let alreadyOpened = false;
   try {
     alreadyOpened = window.sessionStorage.getItem("briefcase_intro_seen") === "1";
@@ -4710,18 +4694,6 @@ function initBriefcaseAnimations() {
   } else {
     document.documentElement.classList.remove("briefcase-intro-pending");
   }
-
-  // Trigger visual close state on tab close / unload (no blocking dialog)
-  window.addEventListener("pagehide", () => {
-    playBriefcaseClose();
-  });
-
-  // Smooth open when restored from back/forward navigation cache
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      playBriefcaseOpen({ mode: "switch" });
-    }
-  });
 }
 
 if (document.readyState === "loading") {
