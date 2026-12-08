@@ -429,6 +429,14 @@ def find_legal_aid(state: str, district: str, language: str = "en") -> LegalAidR
     code = normalize_language(language)
     extra = _load_backend_i18n().get("legal_aid", {}).get(code, {})
     dlsa_prefix = str(extra.get("dlsa_prefix") or "District Legal Services Authority,")
+    if matched and extra.get("note_matched"):
+        note = str(extra["note_matched"]).format(
+            district=resolved_district, state=resolved_state
+        )
+    elif not matched and extra.get("note_unmatched"):
+        query_label = district_clean if matched_state is not None else state_clean
+        note = str(extra["note_unmatched"]).format(query=query_label)
+
     hours_text = str(
         extra.get("hours")
         or "Monday to Friday, 10:00 AM to 5:00 PM (confirm local hours before visiting)"
@@ -479,11 +487,15 @@ def find_nearest_legal_aid(lat: float, lon: float, language: str = "en") -> Lega
     )
     dist_km = _haversine_km(lat, lon, nearest.lat, nearest.lon)
     response = find_legal_aid(nearest.state, nearest.district, language)
-    return response.model_copy(
-        update={
-            "note": (
-                f"Nearest mapped DLSA: {nearest.district}, {nearest.state} "
-                f"(~{dist_km:.1f} km from your location). {directory.note}"
-            )
-        }
-    )
+    code = normalize_language(language)
+    extra = _load_backend_i18n().get("legal_aid", {}).get(code, {})
+    if extra.get("note_nearest"):
+        note_text = str(extra["note_nearest"]).format(
+            district=nearest.district, state=nearest.state, km=f"{dist_km:.1f}"
+        )
+    else:
+        note_text = (
+            f"Nearest mapped DLSA: {nearest.district}, {nearest.state} "
+            f"(~{dist_km:.1f} km from your location). {directory.note}"
+        )
+    return response.model_copy(update={"note": note_text})

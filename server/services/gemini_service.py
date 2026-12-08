@@ -1074,11 +1074,12 @@ class GeminiService:
         try:
             from google import genai  # imported lazily so the demo boots without it
 
+            bounded_timeout = min(float(self.settings.gemini_timeout), 8.0)
             self._client = genai.Client(
                 api_key=self.settings.gemini_api_key,
                 http_options={
                     "api_version": "v1beta",
-                    "timeout": int(self.settings.gemini_timeout * 1000),
+                    "timeout": int(bounded_timeout * 1000),
                     # Fail fast: a busy model should fall through to the
                     # lighter fallback instead of retrying for minutes.
                     "retry_options": {"attempts": 1},

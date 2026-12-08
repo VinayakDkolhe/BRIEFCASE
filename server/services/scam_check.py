@@ -15,30 +15,35 @@ from functools import lru_cache
 from server.config import get_settings
 from server.services.localization import normalize_language
 
-_SCAM_RULES: tuple[tuple[re.Pattern[str], float, str], ...] = (
+_SCAM_RULES: tuple[tuple[re.Pattern[str], float, str, str], ...] = (
     (
         re.compile(r"digital\s+arrest|virtual\s+custody|skype\s+interrogation|video\s+call\s+statement", re.I),
         4.5,
+        "sig_digital",
         "Mentions 'digital arrest' or video interrogation — Indian police and courts never conduct digital arrests.",
     ),
     (
         re.compile(r"\b(upi|gpay|google\s*pay|phonepe|paytm|qr\s*code)\b", re.I),
         3.5,
+        "sig_upi",
         "Asks for payment via personal UPI / QR / wallet instead of an official court or bank portal.",
     ),
     (
         re.compile(r"(within\s+[12]\s+hours?|immediately\s+or\s+police\s+raid|arrest\s+warrant\s+issued\s+today)", re.I),
         3.5,
+        "sig_panic",
         "Uses extreme 1–2 hour arrest threats to force panic payment before you can verify.",
     ),
     (
         re.compile(r"(cbi|enforcement\s+directorate|customs\s+parcel|fedex\s+drugs|narcotics\s+parcel)", re.I),
         4.0,
+        "sig_agency",
         "Claims a CBI, Customs, or FedEx parcel seizure — a very common impersonation scam.",
     ),
     (
         re.compile(r"(pay\s+settlement\s+fee\s+to\s+close\s+fir|quash\s+warrant\s+online)", re.I),
         4.0,
+        "sig_quash",
         "Claims an FIR or arrest warrant can be closed by paying an online settlement fee.",
     ),
 )
@@ -81,13 +86,18 @@ def check_notice_authenticity(text: str, language: str = "en") -> ScamCheckResul
     """Analyze notice text for common Indian scam / fake-notice patterns."""
     code = normalize_language(language)
     cleaned = (text or "").strip()
+    localized = _load_scam_i18n().get(code, {})
+    loc_signals = localized.get("signals", {}) if isinstance(localized, dict) else {}
+    if not isinstance(loc_signals, dict):
+        loc_signals = {}
+
     score = 0.0
     signals: list[str] = []
 
-    for pattern, weight, reason in _SCAM_RULES:
+    for pattern, weight, sig_key, reason in _SCAM_RULES:
         if pattern.search(cleaned):
             score += weight
-            signals.append(reason)
+            signals.append(str(loc_signals.get(sig_key) or reason))
 
     positive_hits = 0
     for pattern, _desc in _AUTHENTICITY_POSITIVE:
@@ -99,7 +109,12 @@ def check_notice_authenticity(text: str, language: str = "en") -> ScamCheckResul
         r"(address|road|street|sector|nagar|pin|court|branch|ward\s+office)", cleaned, re.I
     ):
         score += 1.5
-        signals.append("Demands money without clearly stating an official branch, court, or office address.")
+        signals.append(
+            str(
+                loc_signals.get("sig_no_addr")
+                or "Demands money without clearly stating an official branch, court, or office address."
+            )
+        )
 
     if score >= 4.0:
         risk_level = "high_scam_risk"

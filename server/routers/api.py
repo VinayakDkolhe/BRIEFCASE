@@ -553,15 +553,6 @@ def _localize_guide_response(res: GuideResponse, code: str) -> GuideResponse:
     )
 
 
-def _localize_legal_aid_response(res: LegalAidResponse, code: str) -> LegalAidResponse:
-    # Core eligibility, documents, hours, and application steps are already natively
-    # translated deterministically via i18n_backend.json inside content.py.
-    if code == "en" or not get_settings().gemini_configured or not res.note:
-        return res
-    translated_note = get_gemini_service().translate_strings([res.note], code)[0]
-    return res.model_copy(update={"note": translated_note or res.note})
-
-
 @router.get("/guide/{notice_type}", response_model=GuideResponse)
 def guide(
     notice_type: str,
@@ -590,7 +581,7 @@ def legal_aid(
     language: str = Query(default="en", max_length=20),
 ) -> LegalAidResponse:
     code = _resolve_language(language)
-    return _localize_legal_aid_response(find_legal_aid(state, district, code), code)
+    return find_legal_aid(state, district, code)
 
 
 @router.get("/legal-aid/nearest", response_model=LegalAidResponse)
@@ -600,7 +591,7 @@ def legal_aid_nearest(
     language: str = Query(default="en", max_length=20),
 ) -> LegalAidResponse:
     code = _resolve_language(language)
-    return _localize_legal_aid_response(find_nearest_legal_aid(lat, lon, code), code)
+    return find_nearest_legal_aid(lat, lon, code)
 
 
 @router.post("/scam-check", response_model=ScamCheckResponse)
@@ -609,13 +600,10 @@ def scam_check(payload: ScamCheckRequest, request: Request) -> ScamCheckResponse
     _enforce_rate_limit(request, "analyze", settings.rate_limit_analyze)
     code = _resolve_language(payload.language)
     res = check_notice_authenticity(payload.text, code)
-    signals = list(res.signals)
-    if signals and code != "en" and settings.gemini_configured:
-        signals = get_gemini_service().translate_strings(signals, code)
     return ScamCheckResponse(
         risk_level=cast(Any, res.risk_level),
         score=res.score,
-        signals=signals,
+        signals=list(res.signals),
         verification_steps=list(res.verification_steps),
         summary=res.summary,
         provider=res.provider,
