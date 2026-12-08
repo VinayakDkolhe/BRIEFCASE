@@ -139,7 +139,12 @@
       "severity": "critical",
       "extra_step_title": "ব্যাংকের চেক রিটার্ন মেমো দেখুন",
       "extra_step_detail": "ব্যাংক থেকে চেক রিটার্ন মেমো নিন। কারণ (পর্যাপ্ত টাকা নেই, স্টপ পেমেন্ট, সই মেলেনি) এবং চেক ফেরতের তারিখ যাচাই করুন।",
-      "glossary_keys": ["cheque_dishonour", "statutory_notice", "demand_notice", "registered_post"]
+      "glossary_keys": [
+        "cheque_dishonour",
+        "statutory_notice",
+        "demand_notice",
+        "registered_post"
+      ]
     },
     "rent_eviction": {
       "label": "ভাড়া / উচ্ছেদ নোটিশ",
@@ -152,7 +157,11 @@
       "severity": "warning",
       "extra_step_title": "আপনার ভাড়া চুক্তি ও পেমেন্টের রসিদ দেখুন",
       "extra_step_detail": "নোটিশের সময়কাল আপনার ভাড়া চুক্তি ও রাজ্যের ভাড়া আইনের সঙ্গে মিলিয়ে দেখুন। ব্যাংক স্টেটমেন্ট, ভাড়ার রসিদ ও পেমেন্টের বার্তা সংরক্ষণ করুন।",
-      "glossary_keys": ["tenancy", "legal_notice", "registered_post"]
+      "glossary_keys": [
+        "tenancy",
+        "legal_notice",
+        "registered_post"
+      ]
     },
     "loan_recovery": {
       "label": "ঋণ আদায় নোটিশ",
@@ -165,7 +174,11 @@
       "severity": "critical",
       "extra_step_title": "সম্পূর্ণ হিসাবের বিবরণ চান",
       "extra_step_detail": "মূলধন, সুদ, জরিমানা এবং এখন পর্যন্ত দেওয়া টাকা দেখানো লিখিত বিবরণ চান। আদায়কারী এজেন্ট ঋণদাতার অনুমোদিত কিনা যাচাই করুন।",
-      "glossary_keys": ["sarfaesi", "arbitration", "registered_post"]
+      "glossary_keys": [
+        "sarfaesi",
+        "arbitration",
+        "registered_post"
+      ]
     },
     "consumer": {
       "label": "ভোক্তা অভিযোগ নোটিশ",
@@ -178,7 +191,11 @@
       "severity": "warning",
       "extra_step_title": "বিল, ওয়ারেন্টি ও অভিযোগের নথি সংগ্রহ করুন",
       "extra_step_detail": "বিল, ওয়ারেন্টি কার্ড, পণ্যের ছবি বা ভিডিও, সার্ভিস টিকিট এবং অভিযোগ করা ইমেল বা চ্যাট সংরক্ষণ করুন।",
-      "glossary_keys": ["consumer_protection", "e_daakhil", "legal_notice"]
+      "glossary_keys": [
+        "consumer_protection",
+        "e_daakhil",
+        "legal_notice"
+      ]
     },
     "maintenance": {
       "label": "ভরণপোষণ / পারিবারিক নোটিশ",
@@ -191,7 +208,11 @@
       "severity": "critical",
       "extra_step_title": "আয়, খরচ ও পারিবারিক নথি সংগ্রহ করুন",
       "extra_step_detail": "বেতন স্লিপ, ব্যাংক স্টেটমেন্ট, ভাড়া ও স্কুল ফি-র রসিদ এবং পুরোনো আদালতের আদেশ রাখুন। সম্পর্ক ভেঙে গেলেও উত্তর দেওয়া বন্ধ করবেন না।",
-      "glossary_keys": ["maintenance", "legal_notice", "statutory_notice"]
+      "glossary_keys": [
+        "maintenance",
+        "legal_notice",
+        "statutory_notice"
+      ]
     },
     "property": {
       "label": "সম্পত্তি / দখল নোটিশ",
@@ -204,7 +225,11 @@
       "severity": "warning",
       "extra_step_title": "মালিকানার ধারাবাহিকতা ও সার্ভে রেকর্ড যাচাই করুন",
       "extra_step_detail": "বিক্রয় দলিল, নামজারি এন্ট্রি, সম্পত্তি করের রসিদ, সার্ভে ম্যাপ ও ছবি সংগ্রহ করুন। লিখিত পরামর্শ ছাড়া কোনো নথি ছাড়বেন না বা দখল দেবেন না।",
-      "glossary_keys": ["title_deed", "injunction", "legal_notice"]
+      "glossary_keys": [
+        "title_deed",
+        "injunction",
+        "legal_notice"
+      ]
     },
     "employment": {
       "label": "চাকরি / বেতন নোটিশ",
@@ -217,7 +242,11 @@
       "severity": "warning",
       "extra_step_title": "আপনার চাকরির তারিখভিত্তিক রেকর্ড তৈরি করুন",
       "extra_step_detail": "নিয়োগপত্র, বেতন স্লিপ, উপস্থিতির রেকর্ড, ইমেল এবং চাকরি শেষ বা পদত্যাগের চিঠি রাখুন। প্রতিটি বকেয়া টাকা ও তারিখ লিখুন।",
-      "glossary_keys": ["legal_notice", "registered_post", "affidavit"]
+      "glossary_keys": [
+        "legal_notice",
+        "registered_post",
+        "affidavit"
+      ]
     },
     "tax": {
       "label": "কর বিভাগের নোটিশ",
@@ -230,7 +259,11 @@
       "severity": "critical",
       "extra_step_title": "সরকারি কর পোর্টালে লগ ইন করুন",
       "extra_step_detail": "ই-ফাইলিং পোর্টাল খুলে নোটিশ ও তার সংযুক্তি পড়ুন। মূল্যায়ন বছর, ধারা ও উত্তরের তারিখ যাচাই করুন। সরকারি পোর্টালে যাচাই না করে কোনো দাবি পরিশোধ করবেন না।",
-      "glossary_keys": ["assessment", "limitation_period", "legal_notice"]
+      "glossary_keys": [
+        "assessment",
+        "limitation_period",
+        "legal_notice"
+      ]
     },
     "generic": {
       "label": "আইনি নোটিশ",
@@ -243,7 +276,62 @@
       "severity": "warning",
       "extra_step_title": "প্রেরক ও সঠিক দাবি চিহ্নিত করুন",
       "extra_step_detail": "নোটিশটি দুবার পড়ুন। কে পাঠিয়েছে, কী চেয়েছে, তারিখ, টাকা এবং কোন নথির উল্লেখ আছে তা লিখুন। শুধু ফোনে উত্তর দেবেন না।",
-      "glossary_keys": ["legal_notice", "statutory_notice", "registered_post"]
+      "glossary_keys": [
+        "legal_notice",
+        "statutory_notice",
+        "registered_post"
+      ]
+    },
+    "traffic_challan": {
+      "label": "ট্র্যাফিক / মেট্রো জরিমানা নোটিশ",
+      "statute": "মোটর ভেহিক্যালস অ্যাক্ট, ১৯৮৮",
+      "topic": "ট্র্যাফিক ই-চালান বা মেট্রো জরিমানা",
+      "allegation": "গাড়ি সংক্রান্ত নিয়ম ভাঙার জরিমানা বকেয়া রয়েছে",
+      "consequence": "বিষয়টি ট্র্যাফিক আদালত বা লোক আদালতে পাঠানো হতে পারে",
+      "deadline_label": "চালান যাচাই করে উত্তর দিন বা জমা দিন",
+      "default_days": 30,
+      "severity": "normal",
+      "extra_step_title": "সরকারি পরিবহন পোর্টালে চালান যাচাই করুন",
+      "extra_step_detail": "echallan.parivahan.gov.in পোর্টালে গাড়ির নম্বর ও ছবি যাচাই করুন।",
+      "glossary_keys": [
+        "legal_notice",
+        "demand_notice",
+        "limitation_period"
+      ]
+    },
+    "municipal_civic": {
+      "label": "পৌরসভা / হাউজিং সোসাইটি নোটিশ",
+      "statute": "পৌরসভা আইন ও সমবায় সমিতি আইন",
+      "topic": "সম্পত্তি কর, জলের বিল বা সোসাইটির বকেয়া",
+      "allegation": "পৌর কর বা সোসাইটির রক্ষণাবেক্ষণ বকেয়া দাবি করা হয়েছে",
+      "consequence": "জরিমানা, সুদ বা আদায়ের ব্যবস্থা নেওয়া হতে পারে",
+      "deadline_label": "হিসাব মিলিয়ে লিখিত উত্তর দিন",
+      "default_days": 15,
+      "severity": "warning",
+      "extra_step_title": "পুরনো রসিদ ও পৌর পোর্টাল মিলিয়ে দেখুন",
+      "extra_step_detail": "পুরনো করের রসিদ এবং সোসাইটির হিসাব খাতা যাচাই করুন।",
+      "glossary_keys": [
+        "demand_notice",
+        "assessment",
+        "registered_post"
+      ]
+    },
+    "cyber_dispute": {
+      "label": "সাইবার / UPI অ্যাকাউন্ট ফ্রিজ নোটিশ",
+      "statute": "তথ্য প্রযুক্তি আইন, ২০০০",
+      "topic": "UPI লেনদেন সংক্রান্ত অভিযোগ বা ব্যাঙ্ক লিয়েন",
+      "allegation": "সাইবার অভিযোগের কারণে ব্যাঙ্ক অ্যাকাউন্টের টাকা আটকে রাখা হয়েছে",
+      "consequence": "সাইবার সেলের তদন্ত শেষ না হওয়া পর্যন্ত টাকা ফ্রিজ থাকতে পারে",
+      "deadline_label": "ব্যাঙ্কে KYC ও লেনদেনের প্রমাণ জমা দিন",
+      "default_days": 7,
+      "severity": "critical",
+      "extra_step_title": "ব্যাঙ্ক ও ১৯৩০ হেল্পলাইনে যোগাযোগ করুন",
+      "extra_step_detail": "ব্যাঙ্ক থেকে লিখিত অভিযোগ নম্বর ও UTR সংগ্রহ করুন।",
+      "glossary_keys": [
+        "legal_notice",
+        "affidavit",
+        "statutory_notice"
+      ]
     }
   }
 }

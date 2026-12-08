@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 from dataclasses import dataclass
 from datetime import timedelta
@@ -51,11 +52,22 @@ class GuideArticle:
 
 
 @dataclass(frozen=True, slots=True)
+class LegalAidCoord:
+    district: str
+    state: str
+    lat: float
+    lon: float
+    address: str
+    phone: str
+
+
+@dataclass(frozen=True, slots=True)
 class LegalAidDirectory:
     helpline: str
     website: str
     note: str
     states: dict[str, tuple[str, ...]]
+    coordinates: tuple[LegalAidCoord, ...] = ()
 
 
 def _safe_format(template: str, values: dict[str, str]) -> str:
@@ -255,11 +267,31 @@ def _load_legal_aid() -> LegalAidDirectory:
         for state, districts in raw_states.items():
             if isinstance(districts, list):
                 states[str(state)] = tuple(str(district) for district in districts)
+    coordinates: list[LegalAidCoord] = []
+    raw_coords = raw.get("coordinates", {}) if isinstance(raw, dict) else {}
+    if isinstance(raw_coords, dict):
+        for district_name, info in raw_coords.items():
+            if not isinstance(info, dict):
+                continue
+            try:
+                coordinates.append(
+                    LegalAidCoord(
+                        district=str(district_name),
+                        state=str(info.get("state") or ""),
+                        lat=float(info["lat"]),
+                        lon=float(info["lon"]),
+                        address=str(info.get("address") or ""),
+                        phone=str(info.get("phone") or "15100"),
+                    )
+                )
+            except (KeyError, TypeError, ValueError):
+                continue
     return LegalAidDirectory(
         helpline=str(raw.get("helpline") or "15100"),
         website=str(raw.get("website") or "https://nalsa.gov.in"),
         note=str(raw.get("note") or ""),
         states=states,
+        coordinates=tuple(coordinates),
     )
 
 
@@ -363,13 +395,34 @@ def find_legal_aid(state: str, district: str) -> LegalAidResponse:
             "nearest to you. The application steps below still apply."
         )
 
+    coord_match: LegalAidCoord | None = None
+    if matched:
+        for item in directory.coordinates:
+            if (
+                item.district.casefold() == resolved_district.casefold()
+                and item.state.casefold() == resolved_state.casefold()
+            ):
+                coord_match = item
+                break
+
+    address = (
+        coord_match.address
+        if coord_match and coord_match.address
+        else f"District Court Complex, {resolved_district}, {resolved_state}"
+    )
+    phone = (
+        f"{coord_match.phone} (free national legal aid helpline)"
+        if coord_match and coord_match.phone
+        else f"{directory.helpline} (free national legal aid helpline)"
+    )
+
     return LegalAidResponse(
         matched=matched,
         state=resolved_state,
         district=resolved_district,
         dlsa_name=f"District Legal Services Authority, {resolved_district}",
-        address=f"District Court Complex, {resolved_district}, {resolved_state}",
-        phone=f"{directory.helpline} (free national legal aid helpline)",
+        address=address,
+        phone=phone,
         helpline=directory.helpline,
         website=directory.website,
         hours="Monday to Friday, 10:00 AM to 5:00 PM (confirm local hours before visiting)",
@@ -377,4 +430,39 @@ def find_legal_aid(state: str, district: str) -> LegalAidResponse:
         eligibility=list(_ELIGIBILITY),
         documents=list(_DOCUMENTS),
         application_steps=list(_APPLICATION_STEPS),
+    )
+
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    earth_km = 6371.0
+    d_lat = math.radians(lat2 - lat1)
+    d_lon = math.radians(lon2 - lon1)
+    a = (
+        math.sin(d_lat / 2) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * math.sin(d_lon / 2) ** 2
+    )
+    return earth_km * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def find_nearest_legal_aid(lat: float, lon: float) -> LegalAidResponse:
+    """Return the nearest mapped DLSA office based on WGS-84 coordinates."""
+    directory = _load_legal_aid()
+    if not directory.coordinates:
+        return find_legal_aid("Maharashtra", "Pune")
+
+    nearest = min(
+        directory.coordinates,
+        key=lambda c: _haversine_km(lat, lon, c.lat, c.lon),
+    )
+    dist_km = _haversine_km(lat, lon, nearest.lat, nearest.lon)
+    response = find_legal_aid(nearest.state, nearest.district)
+    return response.model_copy(
+        update={
+            "note": (
+                f"Nearest mapped DLSA: {nearest.district}, {nearest.state} "
+                f"(~{dist_km:.1f} km from your location). {directory.note}"
+            )
+        }
     )

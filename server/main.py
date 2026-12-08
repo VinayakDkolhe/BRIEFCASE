@@ -44,6 +44,7 @@ from server.routers.cases import deadlines_router, router as cases_router
 from server.routers.jobs import router as jobs_router
 from server.services.content import get_legal_aid_options, get_guide, get_samples
 from server.services.localization import get_locale_store
+from server.services.share_store import get_share_summary
 from server.services.ratelimit import redis_healthy
 from server.services.gemini_service import get_gemini_service
 
@@ -161,6 +162,7 @@ async def request_context_and_security(request: Request, call_next: Any) -> Resp
         "img-src 'self' data: blob:; "
         "media-src 'self' data: blob:; "
         "connect-src 'self' ws: wss: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; "
+        "worker-src 'self'; "
         "frame-src 'self' blob:; "
         "object-src 'none'; "
         "base-uri 'self'; "
@@ -208,6 +210,75 @@ def index() -> FileResponse:
         media_type="text/html; charset=utf-8",
         headers={"Cache-Control": "no-cache"},
     )
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker() -> FileResponse:
+    return FileResponse(
+        settings.static_dir / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+    )
+
+
+@app.get("/share/{token}", include_in_schema=False)
+def caregiver_share_page(token: str) -> HTMLResponse:
+    brief = get_share_summary(token)
+    if brief is None:
+        return HTMLResponse(
+            (
+                "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<title>BRIEFCASE — Link Expired</title>"
+                "<style>body{font-family:system-ui,-apple-system,sans-serif;background:#faf8f4;color:#2c1d11;"
+                "max-width:640px;margin:48px auto;padding:24px;line-height:1.6}</style></head><body>"
+                "<h1>Caregiver Brief Expired or Not Found</h1>"
+                "<p>This 24-hour read-only notice summary is no longer available. "
+                "Ask your family member to generate a fresh link from <a href='/'>BRIEFCASE</a>.</p>"
+                "<p>For free legal aid across India, call <strong>15100</strong> (NALSA).</p>"
+                "</body></html>"
+            ),
+            status_code=404,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    steps_html = "".join(
+        f"<li>{html.escape(step)}</li>" for step in brief.next_steps
+    )
+    deadline_html = (
+        f"<p><strong>Key Deadline:</strong> {html.escape(brief.deadline_date)}</p>"
+        if brief.deadline_date
+        else ""
+    )
+    urgency_html = (
+        f"<p><strong>Urgency:</strong> {html.escape(brief.urgency_label)}</p>"
+        if brief.urgency_label
+        else ""
+    )
+    body = (
+        "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<title>{html.escape(brief.notice_title)} — BRIEFCASE Caregiver Brief</title>"
+        "<style>"
+        "body{font-family:system-ui,-apple-system,sans-serif;background:#faf8f4;color:#24170e;"
+        "max-width:720px;margin:24px auto;padding:20px;line-height:1.65;font-size:18px}"
+        ".card{background:#fff;border:1px solid #d9cbb8;border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(66,42,20,.08)}"
+        ".badge{display:inline-block;background:#5c4028;color:#fff;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700}"
+        "h1{margin:12px 0 8px;font-size:24px;color:#3d2716}"
+        "ul{padding-left:22px}.meta{color:#6d5440;font-size:14px;margin-top:18px}"
+        "a.btn{display:inline-block;margin-top:16px;background:#5c4028;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700}"
+        "</style></head><body><div class='card'>"
+        "<span class='badge'>BRIEFCASE — Read-Only Caregiver Summary</span>"
+        f"<h1>{html.escape(brief.notice_title)}</h1>"
+        f"{urgency_html}{deadline_html}"
+        f"<p>{html.escape(brief.summary_body)}</p>"
+        + (f"<h2>Recommended Next Steps</h2><ul>{steps_html}</ul>" if steps_html else "")
+        + "<p class='meta'>Free NALSA Legal Aid Helpline: <strong>15100</strong> | "
+        f"Created: {html.escape(brief.created_at)} | Expires: {html.escape(brief.expires_at)}</p>"
+        "<a class='btn' href='/'>Open BRIEFCASE Helper</a>"
+        "</div></body></html>"
+    )
+    return HTMLResponse(body, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/robots.txt", include_in_schema=False)

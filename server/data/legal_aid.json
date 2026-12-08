@@ -3,41 +3,310 @@
   "website": "https://nalsa.gov.in",
   "note": "This directory is an indicative demo dataset. Office addresses, timings, and phone numbers change. Confirm the current details with your State Legal Services Authority or by calling the free NALSA helpline 15100 before travelling.",
   "states": {
-    "Andhra Pradesh": ["Visakhapatnam", "Vijayawada", "Guntur", "Tirupati", "Rajahmundry"],
-    "Arunachal Pradesh": ["Itanagar", "Pasighat", "Tawang", "Ziro"],
-    "Assam": ["Guwahati", "Dibrugarh", "Silchar", "Jorhat", "Tezpur"],
-    "Bihar": ["Patna", "Gaya", "Bhagalpur", "Muzaffarpur", "Darbhanga"],
-    "Chhattisgarh": ["Raipur", "Bilaspur", "Durg", "Korba", "Jagdalpur"],
-    "Delhi": ["Central Delhi", "East Delhi", "New Delhi", "North Delhi", "South Delhi", "West Delhi"],
-    "Goa": ["North Goa", "South Goa"],
-    "Gujarat": ["Ahmedabad", "Surat", "Vadodara", "Rajkot", "Bhavnagar"],
-    "Haryana": ["Gurugram", "Faridabad", "Panipat", "Hisar", "Karnal"],
-    "Himachal Pradesh": ["Shimla", "Kangra", "Mandi", "Solan"],
-    "Jammu and Kashmir": ["Srinagar", "Jammu", "Baramulla", "Anantnag"],
-    "Jharkhand": ["Ranchi", "Dhanbad", "Jamshedpur", "Bokaro"],
-    "Karnataka": ["Bengaluru Urban", "Mysuru", "Mangaluru", "Hubballi", "Belagavi"],
-    "Kerala": ["Thiruvananthapuram", "Ernakulam", "Kozhikode", "Thrissur", "Kollam"],
-    "Madhya Pradesh": ["Bhopal", "Indore", "Jabalpur", "Gwalior", "Ujjain"],
-    "Maharashtra": ["Mumbai City", "Mumbai Suburban", "Pune", "Nagpur", "Nashik", "Thane", "Chhatrapati Sambhajinagar"],
-    "Manipur": ["Imphal West", "Imphal East", "Thoubal", "Churachandpur"],
-    "Meghalaya": ["Shillong", "Tura", "Jowai"],
-    "Mizoram": ["Aizawl", "Lunglei", "Champhai"],
-    "Nagaland": ["Kohima", "Dimapur", "Mokokchung"],
-    "Odisha": ["Bhubaneswar", "Cuttack", "Rourkela", "Berhampur", "Sambalpur"],
-    "Puducherry": ["Puducherry", "Karaikal", "Mahe", "Yanam"],
-    "Punjab": ["Ludhiana", "Amritsar", "Jalandhar", "Patiala", "Bathinda"],
-    "Rajasthan": ["Jaipur", "Jodhpur", "Udaipur", "Kota", "Ajmer"],
-    "Sikkim": ["Gangtok", "Namchi", "Gyalshing"],
-    "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem"],
-    "Telangana": ["Hyderabad", "Warangal", "Karimnagar", "Nizamabad", "Khammam"],
-    "Tripura": ["Agartala", "Udaipur", "Dharmanagar"],
-    "Uttar Pradesh": ["Lucknow", "Kanpur Nagar", "Varanasi", "Prayagraj", "Agra", "Gautam Buddha Nagar"],
-    "Uttarakhand": ["Dehradun", "Haridwar", "Nainital", "Haldwani"],
-    "West Bengal": ["Kolkata", "Howrah", "Siliguri", "Durgapur", "Asansol"],
-    "Andaman and Nicobar Islands": ["Port Blair"],
-    "Chandigarh": ["Chandigarh"],
-    "Dadra and Nagar Haveli and Daman and Diu": ["Daman", "Silvassa", "Diu"],
-    "Ladakh": ["Leh", "Kargil"],
-    "Lakshadweep": ["Kavaratti"]
+    "Andhra Pradesh": [
+      "Visakhapatnam",
+      "Vijayawada",
+      "Guntur",
+      "Tirupati",
+      "Rajahmundry"
+    ],
+    "Arunachal Pradesh": [
+      "Itanagar",
+      "Pasighat",
+      "Tawang",
+      "Ziro"
+    ],
+    "Assam": [
+      "Guwahati",
+      "Dibrugarh",
+      "Silchar",
+      "Jorhat",
+      "Tezpur"
+    ],
+    "Bihar": [
+      "Patna",
+      "Gaya",
+      "Bhagalpur",
+      "Muzaffarpur",
+      "Darbhanga"
+    ],
+    "Chhattisgarh": [
+      "Raipur",
+      "Bilaspur",
+      "Durg",
+      "Korba",
+      "Jagdalpur"
+    ],
+    "Delhi": [
+      "Central Delhi",
+      "East Delhi",
+      "New Delhi",
+      "North Delhi",
+      "South Delhi",
+      "West Delhi"
+    ],
+    "Goa": [
+      "North Goa",
+      "South Goa"
+    ],
+    "Gujarat": [
+      "Ahmedabad",
+      "Surat",
+      "Vadodara",
+      "Rajkot",
+      "Bhavnagar"
+    ],
+    "Haryana": [
+      "Gurugram",
+      "Faridabad",
+      "Panipat",
+      "Hisar",
+      "Karnal"
+    ],
+    "Himachal Pradesh": [
+      "Shimla",
+      "Kangra",
+      "Mandi",
+      "Solan"
+    ],
+    "Jammu and Kashmir": [
+      "Srinagar",
+      "Jammu",
+      "Baramulla",
+      "Anantnag"
+    ],
+    "Jharkhand": [
+      "Ranchi",
+      "Dhanbad",
+      "Jamshedpur",
+      "Bokaro"
+    ],
+    "Karnataka": [
+      "Bengaluru Urban",
+      "Mysuru",
+      "Mangaluru",
+      "Hubballi",
+      "Belagavi"
+    ],
+    "Kerala": [
+      "Thiruvananthapuram",
+      "Ernakulam",
+      "Kozhikode",
+      "Thrissur",
+      "Kollam"
+    ],
+    "Madhya Pradesh": [
+      "Bhopal",
+      "Indore",
+      "Jabalpur",
+      "Gwalior",
+      "Ujjain"
+    ],
+    "Maharashtra": [
+      "Mumbai City",
+      "Mumbai Suburban",
+      "Pune",
+      "Nagpur",
+      "Nashik",
+      "Thane",
+      "Chhatrapati Sambhajinagar"
+    ],
+    "Manipur": [
+      "Imphal West",
+      "Imphal East",
+      "Thoubal",
+      "Churachandpur"
+    ],
+    "Meghalaya": [
+      "Shillong",
+      "Tura",
+      "Jowai"
+    ],
+    "Mizoram": [
+      "Aizawl",
+      "Lunglei",
+      "Champhai"
+    ],
+    "Nagaland": [
+      "Kohima",
+      "Dimapur",
+      "Mokokchung"
+    ],
+    "Odisha": [
+      "Bhubaneswar",
+      "Cuttack",
+      "Rourkela",
+      "Berhampur",
+      "Sambalpur"
+    ],
+    "Puducherry": [
+      "Puducherry",
+      "Karaikal",
+      "Mahe",
+      "Yanam"
+    ],
+    "Punjab": [
+      "Ludhiana",
+      "Amritsar",
+      "Jalandhar",
+      "Patiala",
+      "Bathinda"
+    ],
+    "Rajasthan": [
+      "Jaipur",
+      "Jodhpur",
+      "Udaipur",
+      "Kota",
+      "Ajmer"
+    ],
+    "Sikkim": [
+      "Gangtok",
+      "Namchi",
+      "Gyalshing"
+    ],
+    "Tamil Nadu": [
+      "Chennai",
+      "Coimbatore",
+      "Madurai",
+      "Tiruchirappalli",
+      "Salem"
+    ],
+    "Telangana": [
+      "Hyderabad",
+      "Warangal",
+      "Karimnagar",
+      "Nizamabad",
+      "Khammam"
+    ],
+    "Tripura": [
+      "Agartala",
+      "Udaipur",
+      "Dharmanagar"
+    ],
+    "Uttar Pradesh": [
+      "Lucknow",
+      "Kanpur Nagar",
+      "Varanasi",
+      "Prayagraj",
+      "Agra",
+      "Gautam Buddha Nagar"
+    ],
+    "Uttarakhand": [
+      "Dehradun",
+      "Haridwar",
+      "Nainital",
+      "Haldwani"
+    ],
+    "West Bengal": [
+      "Kolkata",
+      "Howrah",
+      "Siliguri",
+      "Durgapur",
+      "Asansol"
+    ],
+    "Andaman and Nicobar Islands": [
+      "Port Blair"
+    ],
+    "Chandigarh": [
+      "Chandigarh"
+    ],
+    "Dadra and Nagar Haveli and Daman and Diu": [
+      "Daman",
+      "Silvassa",
+      "Diu"
+    ],
+    "Ladakh": [
+      "Leh",
+      "Kargil"
+    ],
+    "Lakshadweep": [
+      "Kavaratti"
+    ]
+  },
+  "coordinates": {
+    "Pune": {
+      "state": "Maharashtra",
+      "lat": 18.5308,
+      "lon": 73.8475,
+      "address": "District & Sessions Court Complex, Shivajinagar, Pune 411005",
+      "phone": "15100 / 020-25534886"
+    },
+    "Mumbai City": {
+      "state": "Maharashtra",
+      "lat": 18.9292,
+      "lon": 72.8305,
+      "address": "City Civil & Sessions Court, Kala Ghoda, Fort, Mumbai 400032",
+      "phone": "15100"
+    },
+    "Thane": {
+      "state": "Maharashtra",
+      "lat": 19.1982,
+      "lon": 72.9781,
+      "address": "District Court Complex, Court Naka, Thane West 400601",
+      "phone": "15100"
+    },
+    "Nagpur": {
+      "state": "Maharashtra",
+      "lat": 21.1538,
+      "lon": 79.0762,
+      "address": "District & Sessions Court, Civil Lines, Nagpur 440001",
+      "phone": "15100"
+    },
+    "Nashik": {
+      "state": "Maharashtra",
+      "lat": 20.0014,
+      "lon": 73.7845,
+      "address": "District Court Complex, CBS, Nashik 422001",
+      "phone": "15100"
+    },
+    "Bengaluru Urban": {
+      "state": "Karnataka",
+      "lat": 12.9746,
+      "lon": 77.5855,
+      "address": "City Civil Court Complex, KG Road, Bengaluru 560009",
+      "phone": "15100"
+    },
+    "New Delhi": {
+      "state": "Delhi",
+      "lat": 28.6164,
+      "lon": 77.2348,
+      "address": "Patiala House Courts Complex, New Delhi 110001",
+      "phone": "15100"
+    },
+    "Hyderabad": {
+      "state": "Telangana",
+      "lat": 17.3728,
+      "lon": 78.4814,
+      "address": "City Civil Court Complex, Purani Haveli, Hyderabad 500002",
+      "phone": "15100"
+    },
+    "Chennai": {
+      "state": "Tamil Nadu",
+      "lat": 13.0869,
+      "lon": 80.2856,
+      "address": "ADR Building, High Court Campus, Chennai 600104",
+      "phone": "15100"
+    },
+    "Kolkata": {
+      "state": "West Bengal",
+      "lat": 22.5678,
+      "lon": 88.3441,
+      "address": "City Civil Court, 2 & 3 Kiran Shankar Roy Road, Kolkata 700001",
+      "phone": "15100"
+    },
+    "Ahmedabad": {
+      "state": "Gujarat",
+      "lat": 23.0273,
+      "lon": 72.5819,
+      "address": "City Civil & Sessions Court, Bhadra, Ahmedabad 380001",
+      "phone": "15100"
+    },
+    "Jaipur": {
+      "state": "Rajasthan",
+      "lat": 26.9239,
+      "lon": 75.8058,
+      "address": "District Court Complex, Bani Park, Jaipur 302016",
+      "phone": "15100"
+    }
   }
 }

@@ -139,7 +139,12 @@
       "severity": "critical",
       "extra_step_title": "బ్యాంకు చెక్ రిటర్న్ మెమోను చూడండి",
       "extra_step_detail": "బ్యాంకు నుండి చెక్ రిటర్న్ మెమో తీసుకోండి. కారణం (సరిపడా డబ్బు లేదు, స్టాప్ పేమెంట్, సంతకం సరిపోలలేదు) మరియు చెక్ తిరిగి వచ్చిన తేదీని నిర్ధారించుకోండి.",
-      "glossary_keys": ["cheque_dishonour", "statutory_notice", "demand_notice", "registered_post"]
+      "glossary_keys": [
+        "cheque_dishonour",
+        "statutory_notice",
+        "demand_notice",
+        "registered_post"
+      ]
     },
     "rent_eviction": {
       "label": "అద్దె / ఖాళీ చేయమని నోటీసు",
@@ -152,7 +157,11 @@
       "severity": "warning",
       "extra_step_title": "మీ అద్దె ఒప్పందం మరియు చెల్లింపు రసీదులను చూడండి",
       "extra_step_detail": "నోటీసు కాలాన్ని మీ అద్దె ఒప్పందం మరియు రాష్ట్ర అద్దె చట్టంతో పోల్చండి. బ్యాంక్ స్టేట్మెంట్, అద్దె రసీదులు మరియు చెల్లింపు సందేశాలను ఉంచుకోండి.",
-      "glossary_keys": ["tenancy", "legal_notice", "registered_post"]
+      "glossary_keys": [
+        "tenancy",
+        "legal_notice",
+        "registered_post"
+      ]
     },
     "loan_recovery": {
       "label": "రుణ వసూలు నోటీసు",
@@ -165,7 +174,11 @@
       "severity": "critical",
       "extra_step_title": "పూర్తి లెక్కల వివరాలు అడగండి",
       "extra_step_detail": "అసలు, వడ్డీ, జరిమానా మరియు ఇప్పటివరకు చెల్లించిన మొత్తాన్ని చూపే లిఖిత వివరాలు అడగండి. వసూలు ఏజెంట్ రుణదాత ద్వారా అధికారం పొందారా అని తనిఖీ చేయండి.",
-      "glossary_keys": ["sarfaesi", "arbitration", "registered_post"]
+      "glossary_keys": [
+        "sarfaesi",
+        "arbitration",
+        "registered_post"
+      ]
     },
     "consumer": {
       "label": "వినియోగదారుల ఫిర్యాదు నోటీసు",
@@ -178,7 +191,11 @@
       "severity": "warning",
       "extra_step_title": "బిల్లు, వారంటీ మరియు ఫిర్యాదు రికార్డులను సేకరించండి",
       "extra_step_detail": "బిల్లు, వారంటీ కార్డు, ఉత్పత్తి ఫోటోలు లేదా వీడియోలు, సర్వీస్ టికెట్లు మరియు ఫిర్యాదు చేసిన ఈమెయిల్ లేదా చాట్లను ఉంచుకోండి.",
-      "glossary_keys": ["consumer_protection", "e_daakhil", "legal_notice"]
+      "glossary_keys": [
+        "consumer_protection",
+        "e_daakhil",
+        "legal_notice"
+      ]
     },
     "maintenance": {
       "label": "భరణం / కుటుంబ నోటీసు",
@@ -191,7 +208,11 @@
       "severity": "critical",
       "extra_step_title": "ఆదాయం, ఖర్చు మరియు కుటుంబ పత్రాలను సేకరించండి",
       "extra_step_detail": "జీతం స్లిప్పులు, బ్యాంక్ స్టేట్మెంట్లు, అద్దె మరియు పాఠశాల ఫీజు రసీదులు, మునుపటి కోర్టు ఆదేశం ఉంచుకోండి. సంబంధం తెగినా ప్రత్యుత్తరం ఇవ్వడం ఆపవద్దు.",
-      "glossary_keys": ["maintenance", "legal_notice", "statutory_notice"]
+      "glossary_keys": [
+        "maintenance",
+        "legal_notice",
+        "statutory_notice"
+      ]
     },
     "property": {
       "label": "ఆస్తి / ఆక్రమణ నోటీసు",
@@ -204,7 +225,11 @@
       "severity": "warning",
       "extra_step_title": "యాజమాన్య గొలుసు మరియు సర్వే రికార్డులను తనిఖీ చేయండి",
       "extra_step_detail": "అమ్మకం పత్రం, మ్యుటేషన్ నమోదులు, ఆస్తి పన్ను రసీదులు, సర్వే మ్యాప్ మరియు ఫోటోలను సేకరించండి. లిఖిత సలహా లేకుండా ఏ పత్రంపైనా సంతకం చేయవద్దు, ఆక్రమణను వదిలివేయవద్దు.",
-      "glossary_keys": ["title_deed", "injunction", "legal_notice"]
+      "glossary_keys": [
+        "title_deed",
+        "injunction",
+        "legal_notice"
+      ]
     },
     "employment": {
       "label": "ఉద్యోగం / జీతం నోటీసు",
@@ -217,7 +242,11 @@
       "severity": "warning",
       "extra_step_title": "మీ ఉద్యోగానికి తేదీల ప్రకారం రికార్డు తయారు చేయండి",
       "extra_step_detail": "నియామక లేఖ, జీతం స్లిప్పులు, హాజరు రికార్డులు, ఈమెయిల్స్ మరియు ఉద్యోగం ముగింపు లేదా రాజీనామా లేఖను ఉంచుకోండి. ప్రతి బాకీ మొత్తం మరియు తేదీని గుర్తించండి.",
-      "glossary_keys": ["legal_notice", "registered_post", "affidavit"]
+      "glossary_keys": [
+        "legal_notice",
+        "registered_post",
+        "affidavit"
+      ]
     },
     "tax": {
       "label": "పన్ను శాఖ నోటీసు",
@@ -230,7 +259,11 @@
       "severity": "critical",
       "extra_step_title": "అధికారిక పన్ను పోర్టల్లో లాగిన్ అవ్వండి",
       "extra_step_detail": "ఇ-ఫైలింగ్ పోర్టల్ తెరిచి నోటీసు మరియు దాని అనుబంధాలను చదవండి. అంచనా సంవత్సరం, సెక్షన్ మరియు ప్రత్యుత్తరం తేదీని తనిఖీ చేయండి. అధికారిక పోర్టల్లో నిర్ధారించకుండా ఏ డిమాండ్నూ చెల్లించవద్దు.",
-      "glossary_keys": ["assessment", "limitation_period", "legal_notice"]
+      "glossary_keys": [
+        "assessment",
+        "limitation_period",
+        "legal_notice"
+      ]
     },
     "generic": {
       "label": "చట్టపరమైన నోటీసు",
@@ -243,7 +276,62 @@
       "severity": "warning",
       "extra_step_title": "పంపినవారిని మరియు ఖచ్చితమైన కోరికను గుర్తించండి",
       "extra_step_detail": "నోటీసును రెండుసార్లు చదవండి. ఎవరు పంపారు, ఏమి కోరుతున్నారు, తేదీ, మొత్తం మరియు ఏ పత్రాలను పేర్కొన్నారు అని రాయండి. ఫోన్లో మాత్రమే ప్రత్యుత్తరం ఇవ్వవద్దు.",
-      "glossary_keys": ["legal_notice", "statutory_notice", "registered_post"]
+      "glossary_keys": [
+        "legal_notice",
+        "statutory_notice",
+        "registered_post"
+      ]
+    },
+    "traffic_challan": {
+      "label": "ట్రాఫిక్ / మెట్రో జరిమానా నోటీసు",
+      "statute": "మోటారు వాహనాల చట్టం, 1988",
+      "topic": "ట్రాఫిక్ ఇ-చలాన్ లేదా మెట్రో జరిమానా",
+      "allegation": "వాహన నిబంధన ఉల్లంఘన జరిమానా బకాయి ఉందని పేర్కొనబడింది",
+      "consequence": "కేసు ట్రాఫిక్ కోర్టు లేదా లోక్ అదాలత్‌కు వెళ్ళవచ్చు",
+      "deadline_label": "చలాన్ పరిశీలించి చెల్లించండి లేదా స్పందించండి",
+      "default_days": 30,
+      "severity": "normal",
+      "extra_step_title": "అధికారిక పరివాహన్ పోర్టల్‌లో తనిఖీ చేయండి",
+      "extra_step_detail": "echallan.parivahan.gov.in లో వాహన సంఖ్య మరియు ఫోటోను తనిఖీ చేయండి.",
+      "glossary_keys": [
+        "legal_notice",
+        "demand_notice",
+        "limitation_period"
+      ]
+    },
+    "municipal_civic": {
+      "label": "మున్సిపల్ / హౌసింగ్ సొసైటీ నోటీసు",
+      "statute": "మున్సిపల్ చట్టం మరియు సహకార సంఘాల చట్టం",
+      "topic": "ఆస్తి పన్ను, నీటి బిల్లు లేదా సొసైటీ బకాయిలు",
+      "allegation": "పన్ను లేదా సొసైటీ నిర్వహణ బకాయి ఉందని డిమాండ్ చేయబడింది",
+      "consequence": "జరిమానా వడ్డీ లేదా వసూలు చర్యలు ప్రారంభించవచ్చు",
+      "deadline_label": "వివరాలు సరిచూసి లిఖితపూర్వక సమాధానం ఇవ్వండి",
+      "default_days": 15,
+      "severity": "warning",
+      "extra_step_title": "పాత రసీదులు మరియు మున్సిపల్ పోర్టల్ చూడండి",
+      "extra_step_detail": "పాత పన్ను రసీదులు మరియు సొసైటీ లెక్కలతో సరిపోల్చుకోండి.",
+      "glossary_keys": [
+        "demand_notice",
+        "assessment",
+        "registered_post"
+      ]
+    },
+    "cyber_dispute": {
+      "label": "సైబర్ / UPI ఖాతా ఫ్రీజ్ నోటీసు",
+      "statute": "ఐటీ చట్టం, 2000 మరియు బ్యాంక్ నియమాలు",
+      "topic": "UPI లావాదేవీ ఫిర్యాదు లేదా బ్యాంక్ లీన్",
+      "allegation": "సైబర్ ఫిర్యాదు కారణంగా బ్యాంక్ ఖాతాలో మొత్తం నిలిపివేయబడింది",
+      "consequence": "సైబర్ సెల్ విచారణ పూర్తయ్యే వరకు ఖాతా స్థంభించి ఉండవచ్చు",
+      "deadline_label": "బ్యాంక్‌లో KYC మరియు ఆధారాలు ఇవ్వండి",
+      "default_days": 7,
+      "severity": "critical",
+      "extra_step_title": "బ్యాంక్ మరియు 1930 హెల్ప్‌లైన్‌లో నిర్ధారించుకోండి",
+      "extra_step_detail": "బ్యాంక్ నుండి ఫిర్యాదు నంబర్ తీసుకోండి; ఎవరికీ డబ్బు పంపవద్దు.",
+      "glossary_keys": [
+        "legal_notice",
+        "affidavit",
+        "statutory_notice"
+      ]
     }
   }
 }

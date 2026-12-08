@@ -139,7 +139,12 @@
       "severity": "critical",
       "extra_step_title": "Check the bank return memo",
       "extra_step_detail": "Ask your bank for the cheque return memo. Confirm the reason (insufficient funds, stop payment, signature mismatch) and the date the cheque was returned.",
-      "glossary_keys": ["cheque_dishonour", "statutory_notice", "demand_notice", "registered_post"]
+      "glossary_keys": [
+        "cheque_dishonour",
+        "statutory_notice",
+        "demand_notice",
+        "registered_post"
+      ]
     },
     "rent_eviction": {
       "label": "Rent / Eviction Notice",
@@ -152,7 +157,11 @@
       "severity": "warning",
       "extra_step_title": "Check your rent agreement and payment receipts",
       "extra_step_detail": "Compare the notice period with your rent agreement and your state's rent law. Keep bank statements, rent receipts, and messages about payments.",
-      "glossary_keys": ["tenancy", "legal_notice", "registered_post"]
+      "glossary_keys": [
+        "tenancy",
+        "legal_notice",
+        "registered_post"
+      ]
     },
     "loan_recovery": {
       "label": "Loan Recovery Notice",
@@ -165,7 +174,11 @@
       "severity": "critical",
       "extra_step_title": "Ask for a full statement of account",
       "extra_step_detail": "Request a written statement showing the principal, interest, penalties, and payments already made. Check whether the recovery agent is authorised by the lender.",
-      "glossary_keys": ["sarfaesi", "arbitration", "registered_post"]
+      "glossary_keys": [
+        "sarfaesi",
+        "arbitration",
+        "registered_post"
+      ]
     },
     "consumer": {
       "label": "Consumer Complaint Notice",
@@ -178,7 +191,11 @@
       "severity": "warning",
       "extra_step_title": "Collect your invoice, warranty, and complaint records",
       "extra_step_detail": "Keep the bill, warranty card, product photos or videos, service tickets, and every email or chat where you raised the complaint.",
-      "glossary_keys": ["consumer_protection", "e_daakhil", "legal_notice"]
+      "glossary_keys": [
+        "consumer_protection",
+        "e_daakhil",
+        "legal_notice"
+      ]
     },
     "maintenance": {
       "label": "Maintenance / Family Notice",
@@ -191,7 +208,11 @@
       "severity": "critical",
       "extra_step_title": "Gather income, expense, and family records",
       "extra_step_detail": "Keep salary slips, bank statements, rent and school fee receipts, and any earlier court order. Do not stop responding just because the relationship has broken down.",
-      "glossary_keys": ["maintenance", "legal_notice", "statutory_notice"]
+      "glossary_keys": [
+        "maintenance",
+        "legal_notice",
+        "statutory_notice"
+      ]
     },
     "property": {
       "label": "Property / Possession Notice",
@@ -204,7 +225,11 @@
       "severity": "warning",
       "extra_step_title": "Verify the title chain and survey records",
       "extra_step_detail": "Collect the sale deed, mutation entries, property tax receipts, survey map, and photographs. Do not sign any document or give possession without written advice.",
-      "glossary_keys": ["title_deed", "injunction", "legal_notice"]
+      "glossary_keys": [
+        "title_deed",
+        "injunction",
+        "legal_notice"
+      ]
     },
     "employment": {
       "label": "Employment / Salary Notice",
@@ -217,7 +242,11 @@
       "severity": "warning",
       "extra_step_title": "Build a dated record of your employment",
       "extra_step_detail": "Keep the appointment letter, salary slips, attendance records, emails, and the termination or resignation letter. Note every unpaid amount and date.",
-      "glossary_keys": ["legal_notice", "registered_post", "affidavit"]
+      "glossary_keys": [
+        "legal_notice",
+        "registered_post",
+        "affidavit"
+      ]
     },
     "tax": {
       "label": "Tax Department Notice",
@@ -230,7 +259,11 @@
       "severity": "critical",
       "extra_step_title": "Log in to the official tax portal",
       "extra_step_detail": "Open the e-filing portal and read the notice and its annexures. Check the assessment year, section, and response deadline. Never pay a demand without verifying it on the official portal.",
-      "glossary_keys": ["assessment", "limitation_period", "legal_notice"]
+      "glossary_keys": [
+        "assessment",
+        "limitation_period",
+        "legal_notice"
+      ]
     },
     "generic": {
       "label": "Legal Notice",
@@ -243,7 +276,62 @@
       "severity": "warning",
       "extra_step_title": "Identify the sender and the exact demand",
       "extra_step_detail": "Read the notice twice. Write down who sent it, what they want, the date, the amount, and the documents they mention. Do not reply only by phone.",
-      "glossary_keys": ["legal_notice", "statutory_notice", "registered_post"]
+      "glossary_keys": [
+        "legal_notice",
+        "statutory_notice",
+        "registered_post"
+      ]
+    },
+    "traffic_challan": {
+      "label": "Traffic / Metro Penalty Notice",
+      "statute": "Motor Vehicles Act, 1988 and Metro / Civic Rules",
+      "topic": "a traffic e-challan, RTO fine, or metro penalty",
+      "allegation": "a vehicle violation or civic penalty is recorded and a compounding fine is demanded",
+      "consequence": "the challan may be forwarded to a virtual traffic court or Lok Adalat with added late penalty",
+      "deadline_label": "Verify, pay, or contest the challan",
+      "default_days": 30,
+      "severity": "normal",
+      "extra_step_title": "Verify the challan on the official Parivahan portal",
+      "extra_step_detail": "Check the vehicle number, timestamp, location photo, and offence code on echallan.parivahan.gov.in before paying any link sent by SMS.",
+      "glossary_keys": [
+        "legal_notice",
+        "demand_notice",
+        "limitation_period"
+      ]
+    },
+    "municipal_civic": {
+      "label": "Municipal / Housing Society Notice",
+      "statute": "Municipal Corporation Act & Co-operative Societies Act",
+      "topic": "municipal property tax, water dues, or housing society charges",
+      "allegation": "civic tax, society maintenance arrears, or a building rule discrepancy is overdue",
+      "consequence": "the authority or society may charge penal interest, disconnect utilities, or start recovery proceedings",
+      "deadline_label": "Submit objection or pay verified dues",
+      "default_days": 15,
+      "severity": "warning",
+      "extra_step_title": "Check the municipal portal or society ledger",
+      "extra_step_detail": "Compare the notice against past tax receipts, water meter readings, and society AGM resolutions before paying any disputed penalty.",
+      "glossary_keys": [
+        "demand_notice",
+        "assessment",
+        "registered_post"
+      ]
+    },
+    "cyber_dispute": {
+      "label": "Cyber / UPI Freeze Notice",
+      "statute": "Information Technology Act, 2000 & BNSS / RBI Norms",
+      "topic": "a disputed UPI/bank transaction, cyber complaint, or account lien",
+      "allegation": "a bank account or transaction has been flagged in a cyber complaint",
+      "consequence": "the disputed amount may stay frozen under a bank lien until resolved with the Cyber Cell",
+      "deadline_label": "Submit bank KYC and transaction proof",
+      "default_days": 7,
+      "severity": "critical",
+      "extra_step_title": "Verify the complaint number with your bank and Helpline 1930",
+      "extra_step_detail": "Ask your bank branch in writing for the Cyber Cell acknowledgement number, disputed UTR, and lien amount. Never pay any caller promising to unfreeze your account.",
+      "glossary_keys": [
+        "legal_notice",
+        "affidavit",
+        "statutory_notice"
+      ]
     }
   }
 }

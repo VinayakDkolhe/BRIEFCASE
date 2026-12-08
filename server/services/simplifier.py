@@ -144,6 +144,33 @@ NOTICE_RULES: dict[str, tuple[Rule, ...]] = {
         (r"penalty", 2.0, "penalty"),
         (r"demand", 2.0, "demand"),
     ),
+    "traffic_challan": (
+        (r"e-?challan|challan", 5.0, "e-Challan"),
+        (r"motor\s+vehicles", 4.0, "Motor Vehicles Act"),
+        (r"lok\s+adalat", 3.0, "Lok Adalat"),
+        (r"traffic\s+police|rto", 3.0, "Traffic Police / RTO"),
+        (r"parivahan", 3.0, "Parivahan portal"),
+        (r"registration\s+no|vehicle\s+no", 2.5, "vehicle number"),
+        (r"metro\s+penalty|metro\s+fine", 3.0, "Metro penalty"),
+        (r"fine|compound", 2.0, "compounding fine"),
+    ),
+    "municipal_civic": (
+        (r"municipal\s+corporation|pmc|pcmc|bmc", 4.5, "Municipal Corporation"),
+        (r"property\s+tax|water\s+tax", 4.0, "municipal property/water tax"),
+        (r"co-?operative\s+housing\s+society|housing\s+society", 4.0, "Co-operative Housing Society"),
+        (r"society\s+dues|maintenance\s+dues", 3.0, "society maintenance dues"),
+        (r"unauthori[sz]ed\s+structure|demolition", 3.0, "municipal structure notice"),
+        (r"civic\s+notice|ward\s+office", 3.0, "municipal ward office"),
+        (r"penal\s+charges|assessment\s+bill", 2.0, "civic assessment"),
+    ),
+    "cyber_dispute": (
+        (r"\b1930\b|cyber\s*crime|cybercrime\.gov\.in", 5.0, "Cyber Crime Helpline 1930"),
+        (r"lien\s+mark|account\s+freeze|debit\s+freeze", 4.5, "bank account freeze/lien"),
+        (r"\bupi\b|phishing|fraudulent\s+transaction", 3.5, "UPI / digital fraud"),
+        (r"information\s+technology\s+act|it\s+act", 3.5, "IT Act, 2000"),
+        (r"cyber\s+police|cyber\s+cell", 3.5, "Cyber Police Cell"),
+        (r"utr\s+no|transaction\s+id", 2.5, "transaction reference"),
+    ),
 }
 
 _COMPILED_RULES: dict[str, tuple[tuple[re.Pattern[str], float, str], ...]] = {
@@ -968,6 +995,21 @@ _REPLY_SPECIFIC: dict[str, str] = {
         "I will verify the demand on the official e-filing portal and respond with "
         "the supporting returns and reconciliation. Please treat this as my "
         "request for the complete annexures relied on."
+    ),
+    "traffic_challan": (
+        "I am verifying the e-Challan details, timestamp, and photographic proof on "
+        "the official Parivahan portal. Please keep this matter open until the "
+        "record is reviewed or placed before the Lok Adalat."
+    ),
+    "municipal_civic": (
+        "I request a copy of the complete calculation sheet, meter/assessment ledger, "
+        "and inspection report relied on before any penalty or recovery action is "
+        "taken."
+    ),
+    "cyber_dispute": (
+        "Please provide the official acknowledgement number, police station reference, "
+        "and exact disputed transaction ID so I can cooperate with the bank and "
+        "Cyber Cell through proper channels."
     ),
     "generic": (
         "I neither admit nor accept the claims made in the notice. Please provide "

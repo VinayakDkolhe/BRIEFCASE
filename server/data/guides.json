@@ -587,5 +587,140 @@
       "Ask for the documents and calculations relied on.",
       "State your position and reserve your rights."
     ]
+  },
+  "traffic_challan": {
+    "title": "Traffic e-Challan and Metro fines",
+    "overview": "An automated camera, traffic officer, or metro authority has recorded a penalty. Always verify on the official government Parivahan portal before paying, and use Lok Adalat to contest errors or seek compounding relief.",
+    "steps": [
+      {
+        "title": "Verify on Parivahan",
+        "detail": "Enter your vehicle number at echallan.parivahan.gov.in to confirm the date, place, and photographic proof."
+      },
+      {
+        "title": "Check for wrong-plate errors",
+        "detail": "If the vehicle photo does not match yours, raise an online grievance on the Parivahan portal with photos of your RC and vehicle."
+      },
+      {
+        "title": "Use National Lok Adalat for old fines",
+        "detail": "Pending traffic challans can often be settled quickly at quarterly Lok Adalats."
+      }
+    ],
+    "documents": [
+      "Vehicle RC and driving licence",
+      "Challan number and SMS/notice copy",
+      "Photographic proof if wrongly fined"
+    ],
+    "timeline": [
+      {
+        "when": "Within 30 days",
+        "action": "Pay verified challan or submit online grievance."
+      },
+      {
+        "when": "If forwarded to court",
+        "action": "Check Virtual Traffic Court or Lok Adalat schedule."
+      }
+    ],
+    "mistakes": [
+      "Clicking phishing links sent by random 10-digit mobile numbers.",
+      "Ignoring repeated challans until vehicle fitness/insurance renewal blocks."
+    ],
+    "lawyer_flags": [
+      "The notice involves an accident or licence suspension.",
+      "A court summons has been issued."
+    ],
+    "reply_points": [
+      "Quote the challan number and vehicle registration.",
+      "Attach proof if the vehicle was elsewhere or wrongly photographed."
+    ]
+  },
+  "municipal_civic": {
+    "title": "Municipal tax and housing society notices",
+    "overview": "Municipal corporations (such as PMC/PCMC) and co-operative housing societies send demand notices for property tax, water bills, maintenance arrears, or structural changes. Check past receipts before paying penalties.",
+    "steps": [
+      {
+        "title": "Audit past receipts",
+        "detail": "Compare the claimed arrears against your property tax portal account or society ledger."
+      },
+      {
+        "title": "Submit written objection",
+        "detail": "If calculation or area measurement is wrong, file a written reply with the Ward Office or Society Secretary and get a stamped acknowledgement."
+      },
+      {
+        "title": "Pay undisputed principal",
+        "detail": "Pay verified undisputed dues online or by cheque so interest stops accruing while you contest errors."
+      }
+    ],
+    "documents": [
+      "Previous property tax / water receipts",
+      "Society share certificate & maintenance bills",
+      "Approved building plan or NOC"
+    ],
+    "timeline": [
+      {
+        "when": "Within 15 days",
+        "action": "Verify ledger and submit written reply with receipts."
+      },
+      {
+        "when": "Before penalty date",
+        "action": "Settle verified dues or request hearing."
+      }
+    ],
+    "mistakes": [
+      "Paying cash without an official stamped receipt.",
+      "Ignoring a demolition or unauthorized structure notice."
+    ],
+    "lawyer_flags": [
+      "The notice threatens demolition or disconnection of water/electricity.",
+      "The society threatens recovery certificate proceedings."
+    ],
+    "reply_points": [
+      "Attach copies of paid receipts.",
+      "Ask for the itemized ledger and resolution copy."
+    ]
+  },
+  "cyber_dispute": {
+    "title": "Cyber complaint and bank account lien notices",
+    "overview": "When a cyber fraud complaint traces money through UPI or bank transfers, police cyber cells may instruct banks to put a lien (hold) on the disputed amount. Genuine recipients can resolve this cleanly with proper KYC and transaction proof.",
+    "steps": [
+      {
+        "title": "Get official complaint details from your bank",
+        "detail": "Visit your home branch and request the Cyber Cell acknowledgement number, state/police station name, and exact disputed UTR in writing."
+      },
+      {
+        "title": "Verify via Helpline 1930",
+        "detail": "Call the national cyber helpline 1930 or check cybercrime.gov.in for guidance."
+      },
+      {
+        "title": "Submit proof of genuine transaction",
+        "detail": "Keep invoices, chat logs, or service receipts proving you received the money for genuine goods or work."
+      }
+    ],
+    "documents": [
+      "Bank statement highlighting the UTR",
+      "Invoice, bill, or chat showing genuine sale/service",
+      "Aadhaar and PAN for bank verification"
+    ],
+    "timeline": [
+      {
+        "when": "Immediately",
+        "action": "Obtain written acknowledgement number and lien amount from your bank."
+      },
+      {
+        "when": "Within 7 days",
+        "action": "Submit written explanation and supporting proofs to bank & investigating Cyber Cell."
+      }
+    ],
+    "mistakes": [
+      "Paying strangers who call claiming to 'unfreeze' your account for a fee.",
+      "Closing the account or discarding transaction records."
+    ],
+    "lawyer_flags": [
+      "Your entire salary/pension account is frozen instead of just the disputed sum.",
+      "You received a formal police notice under BNSS to appear in another city."
+    ],
+    "reply_points": [
+      "Quote the exact UTR and acknowledgement number.",
+      "Enclose proof that the receipt was for a legitimate transaction."
+    ]
   }
 }

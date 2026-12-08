@@ -9,13 +9,14 @@
   <title>BRIEFCASE — Understand any legal notice</title>
   <script src="/static/js/theme-init.js"></script>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/static/manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/styles.css?v=12">
+  <link rel="stylesheet" href="/static/css/styles.css?v=13">
   <script src="/static/js/page-init.js?v=2"></script>
-  <script src="/static/js/i18n.js?v=1" defer></script>
-  <script src="/static/js/app.js?v=12" defer></script>
+  <script src="/static/js/i18n.js?v=2" defer></script>
+  <script src="/static/js/app.js?v=13" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the main content</a>
@@ -94,6 +95,21 @@
             <button type="button" class="quick-chip" data-sample-index="3">Consumer Dispute</button>
           </div>
           <p class="section-note" data-i18n="workspaceNote">Private &amp; simple. Nothing is saved unless you sign in.</p>
+          <div class="guided-toggle-row">
+            <button type="button" class="button ghost tiny" id="guided-mode-toggle" aria-pressed="false" data-i18n="guidedModeToggle">Easy 3-Step Mode</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="guided-step-bar" id="guided-step-bar" hidden>
+        <div class="guided-steps" role="list">
+          <button type="button" class="guided-step-pill is-active" data-guided-step="1">1. Language</button>
+          <button type="button" class="guided-step-pill" data-guided-step="2">2. Notice</button>
+          <button type="button" class="guided-step-pill" data-guided-step="3">3. Answer</button>
+        </div>
+        <div class="guided-nav-actions">
+          <button type="button" class="button ghost small" id="guided-prev-btn" data-i18n="guidedPrev">Back</button>
+          <button type="button" class="button primary small" id="guided-next-btn" data-i18n="guidedNext">Next Step >></button>
         </div>
       </div>
 
@@ -145,11 +161,11 @@
           </div>
 
           <div class="tab-panel" id="tab-upload" role="tabpanel" hidden>
-            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose or drop a PDF or a photo of the notice">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose or drop a PDF or up to 5 photos of the notice">
               <strong>Drop a photo or PDF of the notice</strong>
-              <span>or tap here to pick a file from your device</span>
+              <span data-i18n="multiPageHint">Upload 1 PDF or 1–5 photos (pages stitched together)</span>
               <span class="dropzone-hint">JPEG, PNG, WEBP, HEIC, or PDF · up to <span id="upload-limit">10</span> MB</span>
-              <input type="file" id="pdf-input" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" hidden>
+              <input type="file" id="pdf-input" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" hidden>
             </div>
 
             <div class="file-preview" id="file-preview" hidden>
@@ -163,6 +179,7 @@
                   <button type="button" class="text-button" id="remove-file">Remove</button>
                 </div>
               </div>
+              <div class="multi-photo-strip" id="multi-photo-strip" hidden></div>
 
               <div class="vision-stage" id="vision-stage" hidden>
                 <div class="vision-canvas-wrap">
@@ -289,6 +306,19 @@
 
             <div class="result-warning" id="result-warning" hidden></div>
 
+            <section class="card scam-check-card" id="scam-check-card" hidden aria-live="polite">
+              <div class="card-heading">
+                <div>
+                  <p class="card-kicker" data-i18n="scamTitle">Authenticity &amp; Scam Check</p>
+                  <h5 id="scam-check-headline">Checking notice signals…</h5>
+                </div>
+                <span class="scam-badge" id="scam-badge">Verify</span>
+              </div>
+              <p class="field-hint" id="scam-check-summary"></p>
+              <ul class="scam-signals-list" id="scam-signals-list"></ul>
+              <ul class="scam-steps-list" id="scam-steps-list"></ul>
+            </section>
+
             <section class="card audio-card master-audio-card" id="audio-card" aria-labelledby="audio-title">
               <div class="card-heading">
                 <div>
@@ -346,7 +376,9 @@
                 <div class="summary-actions">
                   <button type="button" class="button ghost small" id="copy-summary" data-i18n="copyBtn">Copy</button>
                   <button type="button" class="button ghost small" id="save-case" data-i18n="saveCaseBtn">Save to My Cases</button>
+                  <button type="button" class="button ghost small" id="caregiver-share-btn" data-i18n="caregiverShare">Share 24h Caregiver Brief</button>
                 </div>
+                <p class="field-hint" id="caregiver-share-status" hidden></p>
               </article>
 
               <div class="facts-strip" id="facts-strip" aria-label="Key facts"></div>
@@ -363,7 +395,7 @@
 
                 <div class="smart-reminder-box" id="smart-reminder-box">
                   <div>
-                    <strong>🔔 Smart Personal Deadline Reminder</strong>
+                    <strong data-i18n="reminderHeading">🔔 Smart Personal Deadline Reminder</strong>
                     <p class="field-hint" id="smart-reminder-status">Set a personal browser &amp; voice reminder (7 days, 3 days, 1 day &amp; due date).</p>
                   </div>
                   <div class="summary-actions">
@@ -377,16 +409,16 @@
               <section class="card highlighter-card" id="highlighter-card" aria-labelledby="highlighter-title">
                 <div class="card-heading">
                   <div>
-                    <p class="card-kicker">Important Point Highlighter</p>
-                    <h5 id="highlighter-title">Critical phrases highlighted in your notice</h5>
+                    <p class="card-kicker" data-i18n="hlKicker">Important Point Highlighter</p>
+                    <h5 id="highlighter-title" data-i18n="hlHeading">Critical phrases highlighted in your notice</h5>
                   </div>
                 </div>
                 <div class="highlight-legend" role="group" aria-label="Filter highlighted points">
-                  <button type="button" class="hl-pill is-active" data-hl-filter="all">All Important Points</button>
-                  <button type="button" class="hl-pill hl-money" data-hl-filter="money">Money &amp; Demands</button>
-                  <button type="button" class="hl-pill hl-deadline" data-hl-filter="deadline">Dates &amp; Deadlines</button>
-                  <button type="button" class="hl-pill hl-statute" data-hl-filter="statute">Legal Sections</button>
-                  <button type="button" class="hl-pill hl-risk" data-hl-filter="risk">Risks &amp; Warnings</button>
+                  <button type="button" class="hl-pill is-active" data-hl-filter="all" data-i18n="hlAll">All Important Points</button>
+                  <button type="button" class="hl-pill hl-money" data-hl-filter="money" data-i18n="hlMoney">Money &amp; Demands</button>
+                  <button type="button" class="hl-pill hl-deadline" data-hl-filter="deadline" data-i18n="hlDeadline">Dates &amp; Deadlines</button>
+                  <button type="button" class="hl-pill hl-statute" data-hl-filter="statute" data-i18n="hlStatute">Legal Sections</button>
+                  <button type="button" class="hl-pill hl-risk" data-hl-filter="risk" data-i18n="hlRisk">Risks &amp; Warnings</button>
                 </div>
                 <div class="highlighted-notice-box" id="highlighted-notice-box"></div>
               </section>
@@ -394,39 +426,39 @@
               <section class="card personalized-card" id="personalized-card" aria-labelledby="personalized-title">
                 <div class="card-heading">
                   <div>
-                    <p class="card-kicker">Personalised Action Plan</p>
-                    <h5 id="personalized-title">How to deal with this notice properly</h5>
+                    <p class="card-kicker" data-i18n="persKicker">Personalised Action Plan</p>
+                    <h5 id="personalized-title" data-i18n="persHeading">How to deal with this notice properly</h5>
                   </div>
                   <button type="button" class="button ghost small" id="personalized-speak" hidden>Read plan aloud</button>
                 </div>
                 <p class="field-hint">Choose who you are and add any detail (e.g., already paid part of the amount, or pensioner). BRIEFCASE builds a tailored step-by-step plan.</p>
                 <div class="personalized-controls">
                   <select id="personalized-profile" aria-label="Your profile">
-                    <option value="senior_citizen">Senior Citizen</option>
-                    <option value="tenant">Tenant / Renter</option>
-                    <option value="shopkeeper">Small Shopkeeper</option>
-                    <option value="gig_worker">Gig / Platform Worker</option>
-                    <option value="salaried">Salaried / General</option>
+                    <option value="senior_citizen" data-i18n="profSenior">Senior Citizen</option>
+                    <option value="tenant" data-i18n="profTenant">Tenant / Renter</option>
+                    <option value="shopkeeper" data-i18n="profShopkeeper">Small Shopkeeper</option>
+                    <option value="gig_worker" data-i18n="profGig">Gig / Platform Worker</option>
+                    <option value="salaried" data-i18n="profSalaried">Salaried / General</option>
                   </select>
                   <input type="text" id="personalized-situation" maxlength="400" placeholder="Optional: e.g., Already paid ₹50,000 or need extra time">
-                  <button type="button" class="button primary small" id="personalized-generate">Personalise Guide >></button>
+                  <button type="button" class="button primary small" id="personalized-generate" data-i18n="persBtn">Personalise Guide >></button>
                 </div>
                 <p class="field-hint" id="personalized-status"></p>
                 <div class="personalized-grid" id="personalized-output" hidden>
                   <div class="personalized-box personalized-first">
-                    <h6>Calm First Step Today</h6>
+                    <h6 data-i18n="persFirstStep">Calm First Step Today</h6>
                     <p id="personalized-first-step"></p>
                   </div>
                   <div class="personalized-box">
-                    <h6>Step-by-Step Plan</h6>
+                    <h6 data-i18n="persStepPlan">Step-by-Step Plan</h6>
                     <ol id="personalized-plan"></ol>
                   </div>
                   <div class="personalized-box">
-                    <h6>What NOT to Do</h6>
+                    <h6 data-i18n="persAvoid">What NOT to Do</h6>
                     <ul id="personalized-avoid"></ul>
                   </div>
                   <div class="personalized-box">
-                    <h6>Documents to Keep Ready</h6>
+                    <h6 data-i18n="persDocs">Documents to Keep Ready</h6>
                     <ul id="personalized-docs"></ul>
                   </div>
                 </div>
@@ -726,6 +758,7 @@
           </div>
           <div class="aid-form-actions">
             <button type="submit" class="button primary" id="aid-submit" data-i18n="aidBtn">FIND FREE LEGAL HELP >></button>
+            <button type="button" class="button ghost small" id="aid-nearest-btn" data-i18n="aidNearestBtn">Use My Location</button>
             <button type="button" class="button ghost small" id="aid-pune-preset" data-i18n="aidPuneBtn">Quick fill: Pune</button>
           </div>
           <p class="field-hint">Indicative directory. Call 15100 to verify local hours.</p>

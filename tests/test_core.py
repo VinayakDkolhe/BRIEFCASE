@@ -387,6 +387,80 @@ class SuitcaseExtensionTests(unittest.TestCase):
         self.assertTrue(pguide.avoid_list)
         self.assertTrue(pguide.documents_needed)
 
+    def test_v2_notices_scam_check_nearest_dlsa_and_share(self) -> None:
+        from server.services.content import find_nearest_legal_aid
+        from server.services.scam_check import check_notice_authenticity
+        from server.services.share_store import create_share_summary, get_share_summary
+
+        challan = analyze_notice(
+            text="Traffic e-Challan Notice: Vehicle MH12AB1234 Lok Adalat notice under Motor Vehicles Act. Pay Rs. 2,000 within 15 days.",
+            language="mr",
+        )
+        self.assertEqual(challan.notice_type, "traffic_challan")
+
+        municipal = analyze_notice(
+            text="Pune Municipal Corporation Unauthorized Construction Notice under MMC Act Section 260. Reply within 7 days.",
+            language="en",
+        )
+        self.assertEqual(municipal.notice_type, "municipal_civic")
+
+        cyber = analyze_notice(
+            text="Cyber Cell Lien Notice: Bank account frozen under CrPC Section 91 / IT Act via NCRP 1930 complaint. Disputed lien Rs. 18,500.",
+            language="hi",
+        )
+        self.assertEqual(cyber.notice_type, "cyber_dispute")
+
+        scam = check_notice_authenticity(
+            "Digital arrest warrant by CBI for FedEx drugs parcel. Pay Rs. 45,000 via UPI within 2 hours.",
+            "en",
+        )
+        self.assertEqual(scam.risk_level, "high_scam_risk")
+        self.assertTrue(scam.signals)
+
+        nearest = find_nearest_legal_aid(18.5204, 73.8567)
+        self.assertTrue(nearest.matched)
+        self.assertEqual(nearest.district, "Pune")
+        self.assertIn("Shivajinagar", nearest.address)
+
+        brief = create_share_summary(
+            notice_title="PMC Notice",
+            notice_type="municipal_civic",
+            language="en",
+            summary_body="Show cause notice within 7 days.",
+            deadline_date="20 Dec 2026",
+            urgency_label="Urgent",
+            next_steps=["Visit ward office"],
+        )
+        loaded = get_share_summary(brief.token)
+        self.assertIsNotNone(loaded)
+        self.assertEqual(loaded.notice_title, "PMC Notice")
+
+    def test_gemini_live_translation_cache_hits_once(self) -> None:
+        from dataclasses import replace
+
+        svc = GeminiService(
+            settings=replace(self._offline_settings(), gemini_api_key="test-key")
+        )
+        calls = {"count": 0}
+
+        class FakeInteraction:
+            output_text = "नमस्ते भाडेकरू नोटिस"
+
+        class FakeInteractions:
+            def create(self, **kwargs):
+                calls["count"] += 1
+                return FakeInteraction()
+
+        class FakeClient:
+            interactions = FakeInteractions()
+
+        svc._client = FakeClient()
+        first = svc.translate("Hello tenant notice", "mr")
+        second = svc.translate("Hello tenant notice", "mr")
+        self.assertEqual(first.text, "नमस्ते भाडेकरू नोटिस")
+        self.assertEqual(second.text, "नमस्ते भाडेकरू नोटिस")
+        self.assertEqual(calls["count"], 1)
+
 
 class ContentFileTests(unittest.TestCase):
     def test_json_data_files_are_valid(self) -> None:

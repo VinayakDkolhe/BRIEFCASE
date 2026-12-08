@@ -25,6 +25,9 @@ NOTICE_IDS: tuple[str, ...] = (
     "property",
     "employment",
     "tax",
+    "traffic_challan",
+    "municipal_civic",
+    "cyber_dispute",
     "generic",
 )
 LANGUAGE_ALIASES: dict[str, str] = {

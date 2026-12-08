@@ -207,10 +207,10 @@ def run_checks(base_url: str) -> int:
         payload = checker.json(response)
         if len(payload.get("languages", [])) != 7:
             raise AssertionError("expected seven language options")
-        if len(payload.get("samples", [])) < 9:
-            raise AssertionError("expected at least nine sample notices")
-        if len(payload.get("notice_types", [])) != 9:
-            raise AssertionError("expected nine notice types")
+        if len(payload.get("samples", [])) < 12:
+            raise AssertionError("expected at least twelve sample notices")
+        if len(payload.get("notice_types", [])) != 12:
+            raise AssertionError("expected twelve notice types")
         if payload.get("mode") != "offline-demo":
             raise AssertionError(f"expected offline-demo mode, got {payload.get('mode')}")
         if not payload.get("limits", {}).get("max_upload_mb"):
@@ -463,6 +463,46 @@ def run_checks(base_url: str) -> int:
         pg_payload = checker.json(pguide)
         if not pg_payload.get("first_step") or not pg_payload.get("action_plan"):
             raise AssertionError("/api/guide/personalized returned incomplete plan")
+
+        scam = checker.post(
+            "/api/scam-check",
+            json={
+                "text": "URGENT: Digital arrest warrant issued. Pay Rs. 25000 via UPI within 2 hours.",
+                "language": "en",
+            },
+        )
+        assert_status(scam, 200)
+        if checker.json(scam).get("risk_level") != "high_scam_risk":
+            raise AssertionError("/api/scam-check did not flag digital arrest scam")
+
+        nearest = checker.get("/api/legal-aid/nearest", params={"lat": "18.52", "lon": "73.85"})
+        assert_status(nearest, 200)
+        if checker.json(nearest).get("district") != "Pune":
+            raise AssertionError("/api/legal-aid/nearest did not resolve Pune")
+
+        share = checker.post(
+            "/api/share/summary",
+            json={
+                "notice_title": "Cheque Bounce Notice",
+                "notice_type": "cheque_bounce",
+                "language": "en",
+                "summary_body": "Reply within 15 days under Section 138.",
+                "deadline_date": "15 Dec 2026",
+                "urgency_label": "Urgent",
+                "next_steps": ["Consult a lawyer"],
+            },
+        )
+        assert_status(share, 200)
+        share_url = checker.json(share).get("share_url")
+        if not share_url:
+            raise AssertionError("/api/share/summary did not return share_url")
+        share_page = checker.get(share_url)
+        assert_status(share_page, 200)
+        if "Cheque Bounce Notice" not in share_page.text:
+            raise AssertionError("share page did not render title")
+
+        assert_status(checker.get("/sw.js"), 200)
+        assert_status(checker.get("/static/manifest.json"), 200)
 
     checks = [
         ("home page and security headers", home_page),

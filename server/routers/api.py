@@ -8,6 +8,7 @@ ID and converted by the application-level handlers in ``server.main``.
 from __future__ import annotations
 
 import base64
+import io
 import json
 import logging
 import re
@@ -40,6 +41,10 @@ from server.models import (
     ReplyCustomizeRequest,
     ReplyCustomizeResponse,
     STTResponse,
+    ScamCheckRequest,
+    ScamCheckResponse,
+    ShareSummaryRequest,
+    ShareSummaryResponse,
     StackFeatureStatus,
     TTSRequest,
     TTSResponse,
@@ -50,6 +55,7 @@ from server.models import (
 )
 from server.services.content import (
     find_legal_aid,
+    find_nearest_legal_aid,
     get_guide,
     get_legal_aid_options,
     get_samples,
@@ -67,6 +73,8 @@ from server.services.gemini_service import (
     LANGUAGE_NAMES,
     get_gemini_service,
 )
+from server.services.scam_check import check_notice_authenticity
+from server.services.share_store import create_share_summary
 from server.services.simplifier import analyze_notice, now_ist_iso
 from server.services.vision_service import get_cloud_vision_service
 
@@ -231,7 +239,40 @@ async def analyze_upload(
             warnings=[extraction.warning] if extraction.warning else None,
         )
 
-    parsed = parse_pdf_bytes(data, display_name)
+    try:
+        parsed = parse_pdf_bytes(data, display_name)
+    except DocumentError as exc:
+        if exc.code == "pdf_scanned" and settings.gemini_configured:
+            ocr_pages: list[str] = []
+            page_count = 0
+            try:
+                import pypdfium2 as pdfium  # type: ignore
+
+                pdf = pdfium.PdfDocument(data)
+                page_count = len(pdf)
+                gemini_svc = get_gemini_service()
+                for page_idx in range(min(page_count, 2)):
+                    page = pdf[page_idx]
+                    bitmap = page.render(scale=2.0)
+                    pil_img = bitmap.to_pil()
+                    buf = io.BytesIO()
+                    pil_img.save(buf, format="PNG")
+                    extraction = gemini_svc.analyze_image(buf.getvalue(), "image/png", code)
+                    if extraction.text and not extraction.is_mock:
+                        ocr_pages.append(extraction.text.strip())
+            except Exception as ocr_exc:
+                logger.warning("Scanned PDF vision fallback failed: %s", ocr_exc)
+            if ocr_pages:
+                return analyze_notice(
+                    text="\n\n".join(ocr_pages),
+                    language=code,
+                    source_name=display_name,
+                    source_kind="pdf",
+                    pages=page_count or len(ocr_pages),
+                    truncated=page_count > 2,
+                    warnings=["Scanned PDF read via Gemini Vision."],
+                )
+        raise
     return analyze_notice(
         text=parsed.text,
         language=code,
@@ -240,6 +281,80 @@ async def analyze_upload(
         pages=parsed.pages,
         truncated=parsed.truncated,
         warnings=parsed.warnings,
+    )
+
+
+@router.post("/analyze/multi-upload", response_model=AnalysisResponse)
+async def analyze_multi_upload(
+    request: Request,
+    files: list[UploadFile] = File(...),
+    language: str = Form(default="en"),
+) -> AnalysisResponse:
+    """Stitch up to 5 photographed pages of one notice into one plain-language brief."""
+    settings = get_settings()
+    _enforce_rate_limit(request, "analyze", settings.rate_limit_analyze)
+    code = _resolve_language(language)
+
+    if not files:
+        raise DocumentError(
+            "empty_upload",
+            "No files were selected.",
+            hint="Select 1 to 5 notice photos to stitch together.",
+        )
+    if len(files) > 5:
+        raise DocumentError(
+            "too_many_pages",
+            "Please upload at most 5 notice pages at once.",
+            hint="Combine only the first 5 pages or split into batches.",
+        )
+
+    gemini_svc = get_gemini_service()
+    page_texts: list[str] = []
+    warnings: list[str] = []
+    names: list[str] = []
+
+    for idx, upload in enumerate(files, start=1):
+        display_name = sanitize_filename(upload.filename)
+        content_type = (upload.content_type or "").split(";")[0].strip().lower()
+        if content_type not in _ALLOWED_IMAGE_TYPES:
+            try:
+                await upload.close()
+            except Exception:
+                pass
+            raise DocumentError(
+                "unsupported_file",
+                f"Page {idx} ({display_name}) is not a supported image format.",
+                hint="Upload JPG, PNG, or WebP photos for multi-page stitching.",
+            )
+        try:
+            data = await upload.read(settings.max_upload_bytes + 1)
+        finally:
+            try:
+                await upload.close()
+            except Exception:
+                pass
+        if len(data) > settings.max_upload_bytes:
+            raise DocumentError(
+                "upload_too_large",
+                f"Page {idx} exceeds {settings.max_upload_mb} MB.",
+                status_code=413,
+            )
+        extraction = gemini_svc.analyze_image(data, content_type, code)
+        if extraction.warning and extraction.warning not in warnings:
+            warnings.append(extraction.warning)
+        if extraction.text.strip():
+            page_texts.append(f"--- Page {idx} ---\n{extraction.text.strip()}")
+        names.append(display_name)
+
+    combined = "\n\n".join(page_texts)
+    source_label = f"{names[0]} (+{len(names) - 1} pages)" if len(names) > 1 else names[0]
+    return analyze_notice(
+        text=combined,
+        language=code,
+        source_name=source_label,
+        source_kind="image",
+        pages=len(files),
+        warnings=warnings or None,
     )
 
 
@@ -379,6 +494,50 @@ def legal_aid(
     district: str = Query(min_length=2, max_length=80),
 ) -> LegalAidResponse:
     return find_legal_aid(state, district)
+
+
+@router.get("/legal-aid/nearest", response_model=LegalAidResponse)
+def legal_aid_nearest(
+    lat: float = Query(ge=-90.0, le=90.0),
+    lon: float = Query(ge=-180.0, le=180.0),
+) -> LegalAidResponse:
+    return find_nearest_legal_aid(lat, lon)
+
+
+@router.post("/scam-check", response_model=ScamCheckResponse)
+def scam_check(payload: ScamCheckRequest, request: Request) -> ScamCheckResponse:
+    settings = get_settings()
+    _enforce_rate_limit(request, "analyze", settings.rate_limit_analyze)
+    res = check_notice_authenticity(payload.text, payload.language)
+    return ScamCheckResponse(
+        risk_level=cast(Any, res.risk_level),
+        score=res.score,
+        signals=res.signals,
+        verification_steps=res.verification_steps,
+        summary=res.summary,
+        provider=res.provider,
+        is_mock=res.is_mock,
+    )
+
+
+@router.post("/share/summary", response_model=ShareSummaryResponse)
+def share_summary(payload: ShareSummaryRequest, request: Request) -> ShareSummaryResponse:
+    settings = get_settings()
+    _enforce_rate_limit(request, "analyze", settings.rate_limit_analyze)
+    brief = create_share_summary(
+        notice_title=payload.notice_title,
+        notice_type=payload.notice_type,
+        language=payload.language,
+        summary_body=payload.summary_body,
+        deadline_date=payload.deadline_date,
+        urgency_label=payload.urgency_label,
+        next_steps=payload.next_steps,
+    )
+    return ShareSummaryResponse(
+        token=brief.token,
+        share_url=f"/share/{brief.token}",
+        expires_at=brief.expires_at,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -596,6 +755,25 @@ async def live_voice_bridge(websocket: WebSocket) -> None:
             summary_body = str(msg.get("summary_body") or "")
             want_audio = bool(msg.get("speak", True))
 
+            if msg_type == "audio":
+                audio_in_b64 = str(msg.get("audio_base64") or "").strip()
+                audio_mime_in = str(msg.get("mime_type") or "audio/webm")
+                if not audio_in_b64:
+                    await websocket.send_json({"type": "error", "message": "Empty audio turn."})
+                    continue
+                try:
+                    raw_audio = base64.b64decode(audio_in_b64)
+                    stt_res = gemini_svc.speech_to_text(
+                        raw_audio,
+                        "voice-turn.webm",
+                        audio_mime_in,
+                        language,
+                    )
+                    question = stt_res.transcript.strip()
+                except Exception as exc:
+                    await websocket.send_json({"type": "error", "message": str(exc)})
+                    continue
+
             if not question:
                 await websocket.send_json({"type": "error", "message": "Please ask a question."})
                 continue
@@ -676,6 +854,7 @@ async def live_voice_bridge(websocket: WebSocket) -> None:
             await websocket.send_json(
                 {
                     "type": "reply",
+                    "transcript": question,
                     "text": answer_text,
                     "provider": provider,
                     "model": model_used,

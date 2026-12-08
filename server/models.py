@@ -16,6 +16,9 @@ NoticeTypeId = Literal[
     "property",
     "employment",
     "tax",
+    "traffic_challan",
+    "municipal_civic",
+    "cyber_dispute",
     "generic",
 ]
 Severity = Literal["critical", "warning", "normal"]
@@ -582,3 +585,34 @@ class ErrorDetail(BaseModel):
 class ErrorResponse(BaseModel):
     ok: Literal[False] = False
     error: ErrorDetail
+
+
+class ScamCheckRequest(StrictModel):
+    text: str = Field(min_length=5, max_length=30000)
+    language: LanguageCode = "en"
+
+
+class ScamCheckResponse(BaseModel):
+    risk_level: Literal["low", "caution", "high_scam_risk"]
+    score: float
+    signals: list[str]
+    verification_steps: list[str]
+    summary: str
+    provider: str
+    is_mock: bool = False
+
+
+class ShareSummaryRequest(StrictModel):
+    notice_title: str = Field(min_length=2, max_length=160)
+    notice_type: str = Field(default="generic", max_length=60)
+    language: LanguageCode = "en"
+    summary_body: str = Field(min_length=5, max_length=4000)
+    deadline_date: str | None = Field(default=None, max_length=40)
+    urgency_label: str = Field(default="", max_length=80)
+    next_steps: list[str] = Field(default_factory=list, max_length=8)
+
+
+class ShareSummaryResponse(BaseModel):
+    token: str
+    share_url: str
+    expires_at: str

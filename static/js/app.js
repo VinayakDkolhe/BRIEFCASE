@@ -39,6 +39,10 @@ const state = {
   inputMode: "text",
   /** @type {File | null} */
   selectedFile: null,
+  /** @type {File[]} */
+  selectedFiles: [],
+  /** @type {string[]} */
+  multiUrls: [],
   /** @type {string | null} */
   pdfUrl: null,
   /** @type {any} */
@@ -510,7 +514,7 @@ function updateAnalyzeState() {
   const textLength = textarea.value.trim().length;
   const limit = state.bootstrap ? state.bootstrap.limits.max_text_chars : 50000;
   const hasUsableText = textLength >= 30 && textLength <= limit;
-  const hasFile = state.selectedFile !== null;
+  const hasFile = state.selectedFile !== null || state.selectedFiles.length > 0;
   inputById("analyze-button").disabled = !(hasUsableText || hasFile);
 }
 
@@ -606,11 +610,11 @@ function bindUpload() {
   dropzone.addEventListener("drop", (event) => {
     const dragEvent = /** @type {DragEvent} */ (event);
     const files = dragEvent.dataTransfer && dragEvent.dataTransfer.files;
-    if (files && files.length) selectPdf(files[0]);
+    if (files && files.length) handleFilePickerList(files);
   });
 
   fileInput.addEventListener("change", () => {
-    if (fileInput.files && fileInput.files.length) selectPdf(fileInput.files[0]);
+    if (fileInput.files && fileInput.files.length) handleFilePickerList(fileInput.files);
   });
 
   byId("remove-file").addEventListener("click", clearSelectedPdf);
@@ -692,10 +696,20 @@ function selectPdf(file) {
 }
 
 function clearSelectedPdf() {
+  for (const url of state.multiUrls) {
+    URL.revokeObjectURL(url);
+  }
+  state.multiUrls = [];
+  state.selectedFiles = [];
   if (state.pdfUrl) URL.revokeObjectURL(state.pdfUrl);
   state.pdfUrl = null;
   state.selectedFile = null;
   inputById("pdf-input").value = "";
+  const strip = document.getElementById("multi-photo-strip");
+  if (strip) {
+    strip.textContent = "";
+    strip.setAttribute("hidden", "");
+  }
   const frame = /** @type {HTMLIFrameElement} */ (byId("pdf-frame"));
   frame.removeAttribute("src");
   const img = /** @type {HTMLImageElement} */ (byId("vision-preview-img"));
@@ -704,6 +718,84 @@ function clearSelectedPdf() {
   show("vision-stage", false);
   show("file-preview", false);
   updateAnalyzeState();
+}
+
+/**
+ * Handle 1 PDF/image or up to 5 images for multi-page stitching.
+ * @param {FileList} fileList
+ */
+function handleFilePickerList(fileList) {
+  const list = Array.from(fileList);
+  if (list.length === 1) {
+    selectPdf(list[0]);
+    return;
+  }
+  clearInputError();
+  if (list.length > 5) {
+    showInputError(
+      "Please select at most 5 notice pages at a time.",
+      "Pick up to 5 photos of the notice pages or combine them into a single PDF."
+    );
+    showToast("Maximum 5 pages supported.", "error");
+    return;
+  }
+  const limitMb = state.bootstrap ? state.bootstrap.limits.max_upload_mb : 10;
+  for (let i = 0; i < list.length; i += 1) {
+    const f = list[i];
+    if (!f.type.startsWith("image/")) {
+      showInputError(
+        "Multi-file upload supports photos only (JPG, PNG, WEBP).",
+        "Upload 1 PDF at a time, or select 1–5 photos."
+      );
+      showToast("Only photos can be stitched together.", "error");
+      return;
+    }
+    if (f.size > limitMb * 1024 * 1024) {
+      showInputError(
+        "Page " + (i + 1) + " is larger than " + limitMb + " MB.",
+        "Upload smaller photos or fewer pages."
+      );
+      showToast("One selected photo is too large.", "error");
+      return;
+    }
+  }
+
+  for (const url of state.multiUrls) URL.revokeObjectURL(url);
+  if (state.pdfUrl) URL.revokeObjectURL(state.pdfUrl);
+  state.pdfUrl = null;
+  state.selectedFile = null;
+  state.selectedFiles = list;
+  state.multiUrls = list.map((f) => URL.createObjectURL(f));
+
+  const totalBytes = list.reduce((acc, f) => acc + f.size, 0);
+  setText("file-name", list.length + " notice pages ready to stitch");
+  setText("file-size", formatBytes(totalBytes) + " total");
+
+  const strip = document.getElementById("multi-photo-strip");
+  if (strip) {
+    strip.textContent = "";
+    list.forEach((f, idx) => {
+      const card = el("div", "multi-photo-thumb");
+      const thumbImg = document.createElement("img");
+      thumbImg.src = state.multiUrls[idx];
+      thumbImg.alt = "Notice page " + (idx + 1);
+      const caption = el("span", "");
+      caption.textContent = "Page " + (idx + 1);
+      card.appendChild(thumbImg);
+      card.appendChild(caption);
+      strip.appendChild(card);
+    });
+    strip.removeAttribute("hidden");
+  }
+
+  show("pdf-frame-wrap", false);
+  show("vision-stage", false);
+  byId("vision-inspect-btn").setAttribute("hidden", "");
+  const zoomControls = document.querySelector(".pdf-controls");
+  if (zoomControls) zoomControls.setAttribute("hidden", "");
+  show("file-preview", true);
+  updateAnalyzeState();
+  showToast(list.length + " pages ready. Press EXPLAIN THIS NOTICE.", "success");
 }
 
 /**
@@ -984,6 +1076,16 @@ async function analyzeNotice() {
   const text = textarea.value.trim();
   const limit = state.bootstrap ? state.bootstrap.limits.max_text_chars : 50000;
 
+  if (state.selectedFiles.length > 1) {
+    const form = new FormData();
+    state.selectedFiles.forEach((file) => {
+      form.append("files", file, file.name);
+    });
+    form.append("language", state.language);
+    await performAnalysis(() => api("/api/analyze/multi-upload", { method: "POST", body: form, timeout: 60000 }));
+    return;
+  }
+
   if (state.selectedFile) {
     const form = new FormData();
     form.append("file", state.selectedFile, state.selectedFile.name);
@@ -1073,6 +1175,15 @@ function renderAnalysis(data) {
   renderFacts(data.facts || []);
   renderDeadlines(data.deadlines || [], labels);
   renderSavedReminders();
+  runScamCheck(data.original_text || data.summary_body || "", data.language || state.language);
+  const shareStatus = document.getElementById("caregiver-share-status");
+  if (shareStatus) {
+    shareStatus.textContent = "";
+    shareStatus.setAttribute("hidden", "");
+  }
+  if (guidedState.enabled) {
+    setGuidedStep(3);
+  }
   renderHighlightedNotice(data.original_text || "", "all");
   loadPersonalizedGuide();
   renderSteps(data.steps || [], data.analysis_id, labels);
@@ -1552,6 +1663,7 @@ function setWrittenFullscreen(enabled) {
   const details = /** @type {HTMLDetailsElement | null} */ (document.getElementById("written-collapsible"));
   if (!card) return;
   card.classList.toggle("is-fullscreen", enabled);
+  document.body.classList.toggle("has-fullscreen-reader", enabled);
   if (enabled && details) details.open = true;
   if (enterBtn) enterBtn.toggleAttribute("hidden", enabled);
   if (exitBtn) exitBtn.toggleAttribute("hidden", !enabled);
@@ -2952,9 +3064,13 @@ async function init() {
   bindGuide();
   bindLegalAid();
   bindLegalAidPreset();
+  bindNearestLegalAid();
+  bindCaregiverShare();
+  bindGuidedMode();
   bindCases();
   bindGlobalErrors();
   checkDueReminders();
+  registerServiceWorker();
 
   selectById("language-select").addEventListener("change", () => changeLanguage());
   const headerLangSelect = document.getElementById("header-language-select");
@@ -3438,6 +3554,7 @@ function openVoiceBot(autoListen = false) {
   const drawer = byId("voice-bot-drawer");
   const fab = byId("voice-bot-fab");
   drawer.removeAttribute("hidden");
+  document.body.classList.add("bot-drawer-open");
   fab.setAttribute("aria-expanded", "true");
   if (autoListen && !botListening) {
     toggleBotMic();
@@ -3448,6 +3565,7 @@ function closeVoiceBot() {
   const drawer = byId("voice-bot-drawer");
   const fab = byId("voice-bot-fab");
   drawer.setAttribute("hidden", "");
+  document.body.classList.remove("bot-drawer-open");
   fab.setAttribute("aria-expanded", "false");
   stopBotMic();
 }
@@ -4149,6 +4267,261 @@ function bindMobileMenu() {
       closeMobileMenu();
       const desktopAcc = document.getElementById("account-button");
       if (desktopAcc) desktopAcc.click();
+    });
+  }
+}
+
+/* ==========================================================================
+   BRIEFCASE v2 Upgrades: Scam Check, Caregiver Brief, Nearest DLSA, 3-Step, PWA
+   ========================================================================== */
+
+/**
+ * @param {string} text
+ * @param {string} language
+ */
+async function runScamCheck(text, language) {
+  const card = document.getElementById("scam-check-card");
+  if (!card || !text || text.trim().length < 5) {
+    if (card) card.setAttribute("hidden", "");
+    return;
+  }
+  try {
+    const res = await api("/api/scam-check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text.slice(0, 25000), language }),
+      timeout: 15000,
+    });
+    card.classList.remove("risk-low", "risk-caution", "risk-high_scam_risk");
+    card.classList.add("risk-" + res.risk_level);
+
+    const badgeText =
+      res.risk_level === "high_scam_risk"
+        ? "HIGH SCAM RISK"
+        : res.risk_level === "caution"
+        ? "VERIFY CAREFULLY"
+        : "STANDARD FORMAT";
+    const headline =
+      res.risk_level === "high_scam_risk"
+        ? "Warning: Common Fake-Notice / Scam Signals Found"
+        : res.risk_level === "caution"
+        ? "Verify Official Details Before Paying"
+        : "Standard Indian Notice Format";
+
+    setText("scam-badge", badgeText);
+    setText("scam-check-headline", headline);
+    setText("scam-check-summary", res.summary || "");
+
+    const signalsList = document.getElementById("scam-signals-list");
+    if (signalsList) {
+      signalsList.textContent = "";
+      (res.signals || []).forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = s;
+        signalsList.appendChild(li);
+      });
+    }
+    const stepsList = document.getElementById("scam-steps-list");
+    if (stepsList) {
+      stepsList.textContent = "";
+      (res.verification_steps || []).forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = s;
+        stepsList.appendChild(li);
+      });
+    }
+    card.removeAttribute("hidden");
+  } catch (err) {
+    console.warn("Scam check unavailable:", err);
+  }
+}
+
+function bindCaregiverShare() {
+  const btn = document.getElementById("caregiver-share-btn");
+  const statusEl = document.getElementById("caregiver-share-status");
+  if (!btn || !statusEl) return;
+
+  btn.addEventListener("click", async () => {
+    if (!state.analysis) {
+      showToast("Explain a notice first before sharing.", "error");
+      return;
+    }
+    btn.setAttribute("disabled", "");
+    try {
+      const a = state.analysis;
+      const deadlineDate =
+        a.deadlines && a.deadlines.length ? a.deadlines[0].date_display : null;
+      const urgencyLabel =
+        a.urgency && a.urgency.label ? a.urgency.label : "";
+      const nextSteps = Array.isArray(a.next_steps)
+        ? a.next_steps.map((s) => s.title + ": " + s.detail)
+        : [];
+      const res = await api("/api/share/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          notice_title: a.notice_type_label || "Legal Notice Brief",
+          notice_type: a.notice_type || "generic",
+          language: a.language || state.language,
+          summary_body: a.summary_body || "",
+          deadline_date: deadlineDate,
+          urgency_label: urgencyLabel,
+          next_steps: nextSteps,
+        }),
+      });
+      const fullUrl = window.location.origin + res.share_url;
+      statusEl.textContent = "";
+      const info = document.createElement("span");
+      info.textContent = "Read-only 24h link (expires " + res.expires_at + "): ";
+      const anchor = document.createElement("a");
+      anchor.className = "share-link-chip";
+      anchor.href = fullUrl;
+      anchor.target = "_blank";
+      anchor.rel = "noopener";
+      anchor.textContent = fullUrl;
+      statusEl.appendChild(info);
+      statusEl.appendChild(anchor);
+      statusEl.removeAttribute("hidden");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(fullUrl).catch(() => {});
+        showToast("24h Caregiver link copied to clipboard!", "success");
+      } else {
+        showToast("24h Caregiver link ready below.", "success");
+      }
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : "Could not create share link.", "error");
+    } finally {
+      btn.removeAttribute("disabled");
+    }
+  });
+}
+
+function bindNearestLegalAid() {
+  const btn = document.getElementById("aid-nearest-btn");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      showToast("GPS geolocation not available in this browser. Pick your state below.", "error");
+      return;
+    }
+    btn.setAttribute("disabled", "");
+    const oldText = btn.textContent;
+    btn.textContent = "Locating…";
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const data = await api(
+            "/api/legal-aid/nearest?lat=" +
+              encodeURIComponent(String(pos.coords.latitude)) +
+              "&lon=" +
+              encodeURIComponent(String(pos.coords.longitude))
+          );
+          renderLegalAid(data);
+          showToast("Showing nearest DLSA to your location.", "success");
+        } catch (err) {
+          showToast("Could not look up nearest DLSA.", "error");
+        } finally {
+          btn.removeAttribute("disabled");
+          btn.textContent = oldText;
+        }
+      },
+      () => {
+        btn.removeAttribute("disabled");
+        btn.textContent = oldText;
+        showToast("Location permission denied. Select your state/district manually.", "error");
+      },
+      { enableHighAccuracy: false, timeout: 8000 }
+    );
+  });
+}
+
+const guidedState = {
+  enabled: false,
+  step: 1,
+};
+
+/**
+ * @param {number} stepNum
+ */
+function setGuidedStep(stepNum) {
+  guidedState.step = Math.max(1, Math.min(3, stepNum));
+  document.querySelectorAll("[data-guided-step]").forEach((pill) => {
+    const num = Number(/** @type {HTMLElement} */ (pill).dataset.guidedStep);
+    pill.classList.toggle("is-active", num === guidedState.step);
+  });
+
+  const grid = document.querySelector(".workspace-grid");
+  const inputPanel = document.querySelector(".input-panel");
+  const resultPanel = document.querySelector(".result-panel");
+  const langBox = document.querySelector(".language-field");
+  const inputTabs = document.querySelector(".input-tabs");
+  const submitRow = document.querySelector(".submit-row");
+
+  if (grid) grid.classList.toggle("is-single-col", guidedState.enabled);
+
+  if (!guidedState.enabled) {
+    if (inputPanel) inputPanel.removeAttribute("hidden");
+    if (resultPanel) resultPanel.removeAttribute("hidden");
+    if (langBox) langBox.removeAttribute("hidden");
+    if (inputTabs) inputTabs.removeAttribute("hidden");
+    if (submitRow) submitRow.removeAttribute("hidden");
+    return;
+  }
+
+  if (guidedState.step === 1) {
+    if (inputPanel) inputPanel.removeAttribute("hidden");
+    if (resultPanel) resultPanel.setAttribute("hidden", "");
+    if (langBox) langBox.removeAttribute("hidden");
+    if (inputTabs) inputTabs.setAttribute("hidden", "");
+    if (submitRow) submitRow.setAttribute("hidden", "");
+  } else if (guidedState.step === 2) {
+    if (inputPanel) inputPanel.removeAttribute("hidden");
+    if (resultPanel) resultPanel.setAttribute("hidden", "");
+    if (langBox) langBox.setAttribute("hidden", "");
+    if (inputTabs) inputTabs.removeAttribute("hidden");
+    if (submitRow) submitRow.removeAttribute("hidden");
+  } else {
+    if (inputPanel) inputPanel.setAttribute("hidden", "");
+    if (resultPanel) resultPanel.removeAttribute("hidden");
+  }
+}
+
+function bindGuidedMode() {
+  const toggleBtn = document.getElementById("guided-mode-toggle");
+  const bar = document.getElementById("guided-step-bar");
+  const prevBtn = document.getElementById("guided-prev-btn");
+  const nextBtn = document.getElementById("guided-next-btn");
+  if (!toggleBtn || !bar) return;
+
+  toggleBtn.addEventListener("click", () => {
+    guidedState.enabled = !guidedState.enabled;
+    toggleBtn.setAttribute("aria-pressed", guidedState.enabled ? "true" : "false");
+    toggleBtn.classList.toggle("is-active", guidedState.enabled);
+    bar.toggleAttribute("hidden", !guidedState.enabled);
+    setGuidedStep(guidedState.enabled ? (state.analysis ? 3 : 1) : 1);
+  });
+
+  document.querySelectorAll("[data-guided-step]").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      if (!guidedState.enabled) return;
+      const step = Number(/** @type {HTMLElement} */ (pill).dataset.guidedStep || "1");
+      setGuidedStep(step);
+    });
+  });
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", () => setGuidedStep(guidedState.step - 1));
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => setGuidedStep(guidedState.step + 1));
+  }
+}
+
+function registerServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch((err) => {
+      console.warn("Service worker registration skipped:", err);
     });
   }
 }

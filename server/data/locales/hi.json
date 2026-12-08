@@ -139,7 +139,12 @@
       "severity": "critical",
       "extra_step_title": "बैंक का चेक रिटर्न मेमो जाँचें",
       "extra_step_detail": "अपने बैंक से चेक रिटर्न मेमो लें। कारण (पर्याप्त धन न होना, स्टॉप पेमेंट, हस्ताक्षर में अंतर) और चेक लौटाने की तिथि की पुष्टि करें।",
-      "glossary_keys": ["cheque_dishonour", "statutory_notice", "demand_notice", "registered_post"]
+      "glossary_keys": [
+        "cheque_dishonour",
+        "statutory_notice",
+        "demand_notice",
+        "registered_post"
+      ]
     },
     "rent_eviction": {
       "label": "किराया / बेदखली नोटिस",
@@ -152,7 +157,11 @@
       "severity": "warning",
       "extra_step_title": "अपना किराया समझौता और भुगतान रसीदें जाँचें",
       "extra_step_detail": "नोटिस की अवधि की तुलना अपने किराया समझौते और राज्य के किराया कानून से करें। बैंक स्टेटमेंट, किराया रसीदें और भुगतान से जुड़े संदेश सुरक्षित रखें।",
-      "glossary_keys": ["tenancy", "legal_notice", "registered_post"]
+      "glossary_keys": [
+        "tenancy",
+        "legal_notice",
+        "registered_post"
+      ]
     },
     "loan_recovery": {
       "label": "ऋण वसूली नोटिस",
@@ -165,7 +174,11 @@
       "severity": "critical",
       "extra_step_title": "पूरा लेखा विवरण माँगें",
       "extra_step_detail": "मूलधन, ब्याज, जुर्माना और अब तक किए गए भुगतान दिखाने वाला लिखित विवरण माँगें। जाँचें कि वसूली एजेंट ऋणदाता द्वारा अधिकृत है या नहीं।",
-      "glossary_keys": ["sarfaesi", "arbitration", "registered_post"]
+      "glossary_keys": [
+        "sarfaesi",
+        "arbitration",
+        "registered_post"
+      ]
     },
     "consumer": {
       "label": "उपभोक्ता शिकायत नोटिस",
@@ -178,7 +191,11 @@
       "severity": "warning",
       "extra_step_title": "बिल, वारंटी और शिकायत के रिकॉर्ड इकट्ठा करें",
       "extra_step_detail": "बिल, वारंटी कार्ड, उत्पाद की फोटो या वीडियो, सर्विस टिकट और शिकायत वाले ईमेल या चैट सुरक्षित रखें।",
-      "glossary_keys": ["consumer_protection", "e_daakhil", "legal_notice"]
+      "glossary_keys": [
+        "consumer_protection",
+        "e_daakhil",
+        "legal_notice"
+      ]
     },
     "maintenance": {
       "label": "भरण-पोषण / पारिवारिक नोटिस",
@@ -191,7 +208,11 @@
       "severity": "critical",
       "extra_step_title": "आय, खर्च और परिवार के दस्तावेज़ इकट्ठा करें",
       "extra_step_detail": "वेतन पर्ची, बैंक स्टेटमेंट, किराया और स्कूल फीस की रसीदें और पुराना अदालती आदेश रखें। रिश्ते टूटने पर भी उत्तर देना बंद न करें।",
-      "glossary_keys": ["maintenance", "legal_notice", "statutory_notice"]
+      "glossary_keys": [
+        "maintenance",
+        "legal_notice",
+        "statutory_notice"
+      ]
     },
     "property": {
       "label": "संपत्ति / कब्ज़ा नोटिस",
@@ -204,7 +225,11 @@
       "severity": "warning",
       "extra_step_title": "मालिकाना हक की श्रृंखला और सर्वे रिकॉर्ड जाँचें",
       "extra_step_detail": "बिक्री पत्र, नामांतरण प्रविष्टियाँ, संपत्ति कर रसीदें, सर्वे नक्शा और फोटो इकट्ठा करें। लिखित सलाह के बिना कोई दस्तावेज़ न छोड़ें और न कब्ज़ा दें।",
-      "glossary_keys": ["title_deed", "injunction", "legal_notice"]
+      "glossary_keys": [
+        "title_deed",
+        "injunction",
+        "legal_notice"
+      ]
     },
     "employment": {
       "label": "रोज़गार / वेतन नोटिस",
@@ -217,7 +242,11 @@
       "severity": "warning",
       "extra_step_title": "अपने रोज़गार का तिथि-वार रिकॉर्ड बनाएँ",
       "extra_step_detail": "नियुक्ति पत्र, वेतन पर्ची, उपस्थिति रिकॉर्ड, ईमेल और नौकरी समाप्ति या इस्तीफे का पत्र रखें। हर बकाया राशि और तिथि नोट करें।",
-      "glossary_keys": ["legal_notice", "registered_post", "affidavit"]
+      "glossary_keys": [
+        "legal_notice",
+        "registered_post",
+        "affidavit"
+      ]
     },
     "tax": {
       "label": "कर विभाग का नोटिस",
@@ -230,7 +259,11 @@
       "severity": "critical",
       "extra_step_title": "सरकारी कर पोर्टल में लॉग इन करें",
       "extra_step_detail": "ई-फाइलिंग पोर्टल खोलकर नोटिस और उसके अनुलग्नक पढ़ें। निर्धारण वर्ष, धारा और उत्तर की तिथि जाँचें। सरकारी पोर्टल पर पुष्टि किए बिना कोई माँग न चुकाएँ।",
-      "glossary_keys": ["assessment", "limitation_period", "legal_notice"]
+      "glossary_keys": [
+        "assessment",
+        "limitation_period",
+        "legal_notice"
+      ]
     },
     "generic": {
       "label": "कानूनी नोटिस",
@@ -243,7 +276,62 @@
       "severity": "warning",
       "extra_step_title": "प्रेषक और सटीक माँग पहचानें",
       "extra_step_detail": "नोटिस दो बार पढ़ें। लिखें कि किसने भेजा, क्या माँगा, तिथि, राशि और किन दस्तावेज़ों का ज़िक्र है। सिर्फ़ फोन पर उत्तर न दें।",
-      "glossary_keys": ["legal_notice", "statutory_notice", "registered_post"]
+      "glossary_keys": [
+        "legal_notice",
+        "statutory_notice",
+        "registered_post"
+      ]
+    },
+    "traffic_challan": {
+      "label": "ट्रैफिक / मेट्रो जुर्माना नोटिस",
+      "statute": "मोटर वाहन अधिनियम, 1988 और नागरिक नियम",
+      "topic": "ई-चालान, आरटीओ जुर्माना या मेट्रो पेनल्टी",
+      "allegation": "वाहन नियम उल्लंघन या नागरिक जुर्माने की राशि बकाया बताई गई है",
+      "consequence": "मामला वर्चुअल ट्रैफिक कोर्ट या लोक अदालत में भेजा जा सकता है",
+      "deadline_label": "चालान जांचें, भरें या आपत्ति दर्ज करें",
+      "default_days": 30,
+      "severity": "normal",
+      "extra_step_title": "आधिकारिक परिवहन पोर्टल पर चालान जांचें",
+      "extra_step_detail": "किसी अनजान SMS लिंक पर भुगतान करने से पहले echallan.parivahan.gov.in पर गाड़ी नंबर और फोटो जांच लें।",
+      "glossary_keys": [
+        "legal_notice",
+        "demand_notice",
+        "limitation_period"
+      ]
+    },
+    "municipal_civic": {
+      "label": "नगर निगम / हाउसिंग सोसायटी नोटिस",
+      "statute": "नगर निगम अधिनियम और सहकारी समिति कानून",
+      "topic": "संपत्ति कर, पानी बिल या सोसायटी मेंटेनेंस बकाया",
+      "allegation": "नगर निगम टैक्स या सोसायटी शुल्क बकाया होने की मांग की गई है",
+      "consequence": "ब्याज, जुर्माना या वसूली की कार्रवाई शुरू की जा सकती है",
+      "deadline_label": "सही राशि भरें या लिखित आपत्ति दें",
+      "default_days": 15,
+      "severity": "warning",
+      "extra_step_title": "नगर निगम पोर्टल और पुरानी रसीदें मिलाएं",
+      "extra_step_detail": "भुगतान से पहले पिछली टैक्स रसीदें, मीटर रीडिंग और सोसायटी हिसाब-किताब जांच लें।",
+      "glossary_keys": [
+        "demand_notice",
+        "assessment",
+        "registered_post"
+      ]
+    },
+    "cyber_dispute": {
+      "label": "साइबर / यूपीआई खाता फ्रीज़ नोटिस",
+      "statute": "सूचना प्रौद्योगिकी अधिनियम, 2000 और आरबीआई नियम",
+      "topic": "यूपीआई लेन-देन विवाद या बैंक खाते पर लियन",
+      "allegation": "किसी लेन-देन की साइबर शिकायत के कारण खाते की राशि रोकी गई है",
+      "consequence": "साइबर सेल की जांच पूरी होने तक विवादित राशि फ्रीज़ रह सकती है",
+      "deadline_label": "बैंक में केवाईसी और लेन-देन के सबूत दें",
+      "default_days": 7,
+      "severity": "critical",
+      "extra_step_title": "बैंक शाखा और हेल्पलाइन 1930 से पुष्टि करें",
+      "extra_step_detail": "बैंक से शिकायत संख्या और UTR नंबर लिखित में लें। खाता खोलने के नाम पर किसी को पैसे न भेजें।",
+      "glossary_keys": [
+        "legal_notice",
+        "affidavit",
+        "statutory_notice"
+      ]
     }
   }
 }

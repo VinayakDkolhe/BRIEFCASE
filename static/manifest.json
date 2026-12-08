@@ -1,0 +1,19 @@
+{
+  "name": "BRIEFCASE — Plain-Language Civic Notice Helper",
+  "short_name": "BRIEFCASE",
+  "description": "Understand Indian legal and civic notices in 7 Indian languages with voice assistance, deadline reminders, and reply drafts.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#5C4028",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

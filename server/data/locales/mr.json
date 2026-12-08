@@ -139,7 +139,12 @@
       "severity": "critical",
       "extra_step_title": "बँकेचा धनादेश परतीचा मेमो तपासा",
       "extra_step_detail": "बँकेकडून धनादेश परतीचा मेमो घ्या. कारण (पुरेसे पैसे नाहीत, स्टॉप पेमेंट, सही जुळत नाही) आणि परत केल्याची तारीख तपासा.",
-      "glossary_keys": ["cheque_dishonour", "statutory_notice", "demand_notice", "registered_post"]
+      "glossary_keys": [
+        "cheque_dishonour",
+        "statutory_notice",
+        "demand_notice",
+        "registered_post"
+      ]
     },
     "rent_eviction": {
       "label": "भाडे / बेदखल नोटिस",
@@ -152,7 +157,11 @@
       "severity": "warning",
       "extra_step_title": "तुमचा भाडेकरार आणि भाडे पावत्या तपासा",
       "extra_step_detail": "नोटिसची मुदत तुमच्या भाडेकराराशी आणि राज्याच्या भाडे कायद्याशी तुलना करा. बँक स्टेटमेंट, भाडे पावत्या आणि भुगतानाचे संदेश जपून ठेवा.",
-      "glossary_keys": ["tenancy", "legal_notice", "registered_post"]
+      "glossary_keys": [
+        "tenancy",
+        "legal_notice",
+        "registered_post"
+      ]
     },
     "loan_recovery": {
       "label": "कर्ज वसुली नोटिस",
@@ -165,7 +174,11 @@
       "severity": "critical",
       "extra_step_title": "संपूर्ण हिशोबाचा तपशील मागा",
       "extra_step_detail": "मूळ रक्कम, व्याज, दंड आणि आतापर्यंत केलेले भुगतान दाखवणारा लिखित तपशील मागा. वसुली एजंट कर्जदाराने अधिकृत केला आहे का ते तपासा.",
-      "glossary_keys": ["sarfaesi", "arbitration", "registered_post"]
+      "glossary_keys": [
+        "sarfaesi",
+        "arbitration",
+        "registered_post"
+      ]
     },
     "consumer": {
       "label": "ग्राहक तक्रार नोटिस",
@@ -178,7 +191,11 @@
       "severity": "warning",
       "extra_step_title": "बिल, वॉरंटी आणि तक्रारीचे रेकॉर्ड गोळा करा",
       "extra_step_detail": "बिल, वॉरंटी कार्ड, उत्पादनाचे फोटो किंवा व्हिडिओ, सर्व्हिस तिकिटे आणि तक्रार केलेले ईमेल किंवा चॅट जपून ठेवा.",
-      "glossary_keys": ["consumer_protection", "e_daakhil", "legal_notice"]
+      "glossary_keys": [
+        "consumer_protection",
+        "e_daakhil",
+        "legal_notice"
+      ]
     },
     "maintenance": {
       "label": "पोटगी / कौटुंबिक नोटिस",
@@ -191,7 +208,11 @@
       "severity": "critical",
       "extra_step_title": "उत्पन्न, खर्च आणि कौटुंबिक कागदपत्रे गोळा करा",
       "extra_step_detail": "पगार पावती, बँक स्टेटमेंट, भाडे आणि शाळेच्या फीच्या पावत्या आणि जुना न्यायालयीन आदेश ठेवा. नाते तुटले तरी उत्तर देणे थांबवू नका.",
-      "glossary_keys": ["maintenance", "legal_notice", "statutory_notice"]
+      "glossary_keys": [
+        "maintenance",
+        "legal_notice",
+        "statutory_notice"
+      ]
     },
     "property": {
       "label": "मालमत्ता / ताबा नोटिस",
@@ -204,7 +225,11 @@
       "severity": "warning",
       "extra_step_title": "मालकी साखळी आणि सर्वे रेकॉर्ड तपासा",
       "extra_step_detail": "खरेदीखत, नोंदणी नोंदी, मालमत्ता कर पावत्या, सर्वे नकाशा आणि फोटो गोळा करा. लिखित सल्ल्याशिवाय कोणतेही कागदपत्र सोडू नका किंवा ताबा देऊ नका.",
-      "glossary_keys": ["title_deed", "injunction", "legal_notice"]
+      "glossary_keys": [
+        "title_deed",
+        "injunction",
+        "legal_notice"
+      ]
     },
     "employment": {
       "label": "रोजगार / पगार नोटिस",
@@ -217,7 +242,11 @@
       "severity": "warning",
       "extra_step_title": "तुमच्या रोजगाराची तारखेनुसार नोंद तयार करा",
       "extra_step_detail": "नियुक्ती पत्र, पगार पावत्या, हजेरी नोंदी, ईमेल आणि सेवामुक्ती किंवा राजीनाम्याचे पत्र ठेवा. प्रत्येक थकीत रक्कम आणि तारीख नोंदवा.",
-      "glossary_keys": ["legal_notice", "registered_post", "affidavit"]
+      "glossary_keys": [
+        "legal_notice",
+        "registered_post",
+        "affidavit"
+      ]
     },
     "tax": {
       "label": "कर विभागाची नोटिस",
@@ -230,7 +259,11 @@
       "severity": "critical",
       "extra_step_title": "अधिकृत कर पोर्टलवर लॉग इन करा",
       "extra_step_detail": "ई-फायलिंग पोर्टल उघडून नोटिस आणि त्याची परिशिष्टे वाचा. निर्धारण वर्ष, कलम आणि उत्तराची तारीख तपासा. अधिकृत पोर्टलवर खात्री केल्याशिवाय मागणी भरू नका.",
-      "glossary_keys": ["assessment", "limitation_period", "legal_notice"]
+      "glossary_keys": [
+        "assessment",
+        "limitation_period",
+        "legal_notice"
+      ]
     },
     "generic": {
       "label": "कायदेशीर नोटिस",
@@ -243,7 +276,62 @@
       "severity": "warning",
       "extra_step_title": "प्रेषक आणि नेमकी मागणी ओळखा",
       "extra_step_detail": "नोटिस दोन वेळा वाचा. कोणी पाठवले, काय मागितले, तारीख, रक्कम आणि कोणत्या कागदपत्रांचा उल्लेख आहे ते लिहा. फक्त फोनवर उत्तर देऊ नका.",
-      "glossary_keys": ["legal_notice", "statutory_notice", "registered_post"]
+      "glossary_keys": [
+        "legal_notice",
+        "statutory_notice",
+        "registered_post"
+      ]
+    },
+    "traffic_challan": {
+      "label": "वाहतूक / मेट्रो दंड नोटिस",
+      "statute": "मोटार वाहन कायदा, १९८८ व नागरी नियम",
+      "topic": "वाहतूक ई-चलन, आरटीओ किंवा मेट्रो दंड",
+      "allegation": "वाहन नियमाचे उल्लंघन किंवा दंड नोंदवला गेला असून रक्कम भरणे बाकी आहे",
+      "consequence": "प्रकरण व्हर्च्युअल ट्रॅफिक कोर्ट किंवा लोकअदालतीकडे पाठवले जाऊ शकते",
+      "deadline_label": "चलन तपासा, भरा किंवा हरकत नोंदवा",
+      "default_days": 30,
+      "severity": "normal",
+      "extra_step_title": "अधिकृत परिवहन पोर्टलवर चलन तपासा",
+      "extra_step_detail": "कोणत्याही अनोळखी एसएमएस लिंकवर पैसे भरण्यापूर्वी echallan.parivahan.gov.in वर गाडीचा नंबर व फोटो तपासा.",
+      "glossary_keys": [
+        "legal_notice",
+        "demand_notice",
+        "limitation_period"
+      ]
+    },
+    "municipal_civic": {
+      "label": "महापालिका / सोसायटी नोटिस",
+      "statute": "महापालिका कायदा व सहकारी गृहनिर्माण संस्था कायदा",
+      "topic": "मालमत्ता कर, पाणीपट्टी किंवा सोसायटी देखभाल थकबाकी",
+      "allegation": "महापालिका कर, पाणी बिल किंवा सोसायटीची थकबाकी बाकी असल्याचे नमूद आहे",
+      "consequence": "व्याज, दंड किंवा वसुलीची कार्यवाही सुरू होऊ शकते",
+      "deadline_label": "तपासलेले बिल भरा किंवा लेखी हरकत द्या",
+      "default_days": 15,
+      "severity": "warning",
+      "extra_step_title": "मागील पावत्या व महापालिका पोर्टल तपासा",
+      "extra_step_detail": "जुना कर भरणा, मीटर रीडिंग आणि सोसायटीचे हिशोब तपासूनच पुढील पाऊल उचला.",
+      "glossary_keys": [
+        "demand_notice",
+        "assessment",
+        "registered_post"
+      ]
+    },
+    "cyber_dispute": {
+      "label": "सायबर / यूपीआय खाते गोठवणे नोटिस",
+      "statute": "माहिती तंत्रज्ञान कायदा, २००० व बँक नियम",
+      "topic": "यूपीआय व्यवहार तक्रार किंवा बँक खात्यावरील लियन",
+      "allegation": "एका व्यवहाराबाबत सायबर तक्रार नोंद झाल्यामुळे रक्कम रोखण्यात आली आहे",
+      "consequence": "सायबर सेलकडून तपास पूर्ण होईपर्यंत रक्कम गोठलेली राहू शकते",
+      "deadline_label": "बँकेत केवायसी व व्यवहाराचे पुरावे जमा करा",
+      "default_days": 7,
+      "severity": "critical",
+      "extra_step_title": "बँक व १९३० सायबर हेल्पलाइनवर खात्री करा",
+      "extra_step_detail": "बँकेकडून तक्रार क्रमांक आणि यूटीआर नंबर लेखी घ्या. खाते मोकळे करण्यासाठी कोणासही पैसे पाठवू नका.",
+      "glossary_keys": [
+        "legal_notice",
+        "affidavit",
+        "statutory_notice"
+      ]
     }
   }
 }

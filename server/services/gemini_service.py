@@ -21,6 +21,7 @@ import math
 import re
 import time
 import wave
+from collections import OrderedDict
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -336,6 +337,28 @@ class GeminiService:
         self._client_failed = False
         self._model_cooldowns: dict[str, float] = {}
         self._cooldown_seconds = 300.0
+        self._translate_cache: OrderedDict[tuple[str, str, str], tuple[float, TranslationResult]] = OrderedDict()
+        self._tts_cache: OrderedDict[tuple[str, str, str, float], tuple[float, SpeechResult]] = OrderedDict()
+        self._cache_ttl = 3600.0
+        self._cache_max = 128
+
+    @staticmethod
+    def _cache_get(cache: OrderedDict[Any, tuple[float, Any]], key: Any, ttl: float) -> Any | None:
+        entry = cache.get(key)
+        if entry is None:
+            return None
+        expires_at, val = entry
+        if time.monotonic() > expires_at:
+            cache.pop(key, None)
+            return None
+        cache.move_to_end(key)
+        return val
+
+    def _cache_set(self, cache: OrderedDict[Any, tuple[float, Any]], key: Any, val: Any) -> None:
+        cache[key] = (time.monotonic() + self._cache_ttl, val)
+        cache.move_to_end(key)
+        while len(cache) > self._cache_max:
+            cache.popitem(last=False)
 
     # ------------------------------------------------------------------
     # Public methods
@@ -372,6 +395,11 @@ class GeminiService:
                 truncated=truncated,
             )
 
+        cache_key = (cleaned, target, source_language)
+        cached = self._cache_get(self._translate_cache, cache_key, self._cache_ttl)
+        if cached is not None:
+            return cached
+
         client = self._client_or_none()
         if client is None:
             return self._mock_translate(cleaned, target, truncated, degraded=False)
@@ -392,13 +420,15 @@ class GeminiService:
             translated = (interaction.output_text or "").strip()
             if not translated:
                 raise ValueError("Gemini returned no translated text")
-            return TranslationResult(
+            result = TranslationResult(
                 text=translated,
                 provider="gemini",
                 mode="live",
                 is_mock=False,
                 truncated=truncated,
             )
+            self._cache_set(self._translate_cache, cache_key, result)
+            return result
         except Exception as exc:
             logger.warning("Gemini translation failed, using fallback: %s", exc)
             return self._mock_translate(
@@ -429,6 +459,11 @@ class GeminiService:
         voice = self._resolve_voice(speaker or self.settings.gemini_tts_voice)
         safe_pace = max(0.5, min(2.0, float(pace)))
         style = self._tts_style(target, safe_pace)
+
+        tts_key = (cleaned, target, voice, round(safe_pace, 2))
+        cached_tts = self._cache_get(self._tts_cache, tts_key, self._cache_ttl)
+        if cached_tts is not None:
+            return cached_tts
 
         client = self._client_or_none()
         if client is None:
@@ -461,7 +496,7 @@ class GeminiService:
             audio_bytes = self._audio_from_interaction(interaction)
             if not audio_bytes:
                 raise ValueError("Gemini returned empty audio")
-            return SpeechResult(
+            speech = SpeechResult(
                 audio=audio_bytes,
                 mime_type="audio/wav",
                 duration_seconds=self._audio_duration(audio_bytes, cleaned),
@@ -469,6 +504,8 @@ class GeminiService:
                 mode="live",
                 is_mock=False,
             )
+            self._cache_set(self._tts_cache, tts_key, speech)
+            return speech
         except Exception as exc:
             logger.warning("Gemini TTS failed, using demo audio: %s", exc)
             return self._mock_speech(

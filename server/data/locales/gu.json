@@ -139,7 +139,12 @@
       "severity": "critical",
       "extra_step_title": "બેંકનો ચેક રિટર્ન મેમો તપાસો",
       "extra_step_detail": "તમારી બેંક પાસેથી ચેક રિટર્ન મેમો મેળવો. કારણ (પૂરતા ભંડોળ નથી, સ્ટોપ પેમેન્ટ, સહી મેળ ખાતી નથી) અને ચેક પરત થયાની તારીખ ચકાસો.",
-      "glossary_keys": ["cheque_dishonour", "statutory_notice", "demand_notice", "registered_post"]
+      "glossary_keys": [
+        "cheque_dishonour",
+        "statutory_notice",
+        "demand_notice",
+        "registered_post"
+      ]
     },
     "rent_eviction": {
       "label": "ભાડું / બહાર કાઢવાની નોટિસ",
@@ -152,7 +157,11 @@
       "severity": "warning",
       "extra_step_title": "તમારો ભાડા કરાર અને ચુકવણીની રસીદો તપાસો",
       "extra_step_detail": "નોટિસની મુદતને તમારા ભાડા કરાર અને રાજ્યના ભાડા કાયદા સાથે સરખાવો. બેંક સ્ટેટમેન્ટ, ભાડા રસીદો અને ચુકવણીના સંદેશા સાચવો.",
-      "glossary_keys": ["tenancy", "legal_notice", "registered_post"]
+      "glossary_keys": [
+        "tenancy",
+        "legal_notice",
+        "registered_post"
+      ]
     },
     "loan_recovery": {
       "label": "લોન વસૂલાત નોટિસ",
@@ -165,7 +174,11 @@
       "severity": "critical",
       "extra_step_title": "સંપૂર્ણ હિસાબની વિગત માંગો",
       "extra_step_detail": "મૂળ રકમ, વ્યાજ, દંડ અને અત્યાર સુધીની ચુકવણી દર્શાવતી લેખિત વિગત માંગો. વસૂલાત એજન્ટ ધિરાણકર્તા દ્વારા અધિકૃત છે કે નહીં તે તપાસો.",
-      "glossary_keys": ["sarfaesi", "arbitration", "registered_post"]
+      "glossary_keys": [
+        "sarfaesi",
+        "arbitration",
+        "registered_post"
+      ]
     },
     "consumer": {
       "label": "ગ્રાહક ફરિયાદ નોટિસ",
@@ -178,7 +191,11 @@
       "severity": "warning",
       "extra_step_title": "બિલ, વોરંટી અને ફરિયાદના રેકોર્ડ એકઠા કરો",
       "extra_step_detail": "બિલ, વોરંટી કાર્ડ, ઉત્પાદનના ફોટા કે વિડિયો, સર્વિસ ટિકિટ અને ફરિયાદ કરેલા ઈમેલ કે ચેટ સાચવો.",
-      "glossary_keys": ["consumer_protection", "e_daakhil", "legal_notice"]
+      "glossary_keys": [
+        "consumer_protection",
+        "e_daakhil",
+        "legal_notice"
+      ]
     },
     "maintenance": {
       "label": "ભરણપોષણ / કૌટુંબિક નોટિસ",
@@ -191,7 +208,11 @@
       "severity": "critical",
       "extra_step_title": "આવક, ખર્ચ અને કૌટુંબિક દસ્તાવેજો એકઠા કરો",
       "extra_step_detail": "પગાર પરચી, બેંક સ્ટેટમેન્ટ, ભાડું અને શાળા ફીની રસીદો અને જૂનો અદાલતી હુકમ રાખો. સંબંધ તૂટ્યો હોય તો પણ જવાબ આપવાનું બંધ ન કરો.",
-      "glossary_keys": ["maintenance", "legal_notice", "statutory_notice"]
+      "glossary_keys": [
+        "maintenance",
+        "legal_notice",
+        "statutory_notice"
+      ]
     },
     "property": {
       "label": "મિલકત / કબજા નોટિસ",
@@ -204,7 +225,11 @@
       "severity": "warning",
       "extra_step_title": "માલિકીની સાંકળ અને સર્વે રેકોર્ડ તપાસો",
       "extra_step_detail": "વેચાણખત, નોંધણી નોંધ, મિલકત વેરાની રસીદો, સર્વે નકશો અને ફોટા એકઠા કરો. લેખિત સલાહ વિના કોઈ દસ્તાવેજ છોડો નહીં કે કબજો આપો નહીં.",
-      "glossary_keys": ["title_deed", "injunction", "legal_notice"]
+      "glossary_keys": [
+        "title_deed",
+        "injunction",
+        "legal_notice"
+      ]
     },
     "employment": {
       "label": "રોજગાર / પગાર નોટિસ",
@@ -217,7 +242,11 @@
       "severity": "warning",
       "extra_step_title": "તમારા રોજગારનો તારીખવાર રેકોર્ડ બનાવો",
       "extra_step_detail": "નિમણૂક પત્ર, પગાર પરચી, હાજરી રેકોર્ડ, ઈમેલ અને નોકરી સમાપ્તિ કે રાજીનામાનો પત્ર રાખો. દરેક બાકી રકમ અને તારીખ નોંધો.",
-      "glossary_keys": ["legal_notice", "registered_post", "affidavit"]
+      "glossary_keys": [
+        "legal_notice",
+        "registered_post",
+        "affidavit"
+      ]
     },
     "tax": {
       "label": "કર વિભાગની નોટિસ",
@@ -230,7 +259,11 @@
       "severity": "critical",
       "extra_step_title": "સત્તાવાર કર પોર્ટલમાં લોગિન કરો",
       "extra_step_detail": "ઈ-ફાઇલિંગ પોર્ટલ ખોલીને નોટિસ અને તેના પરિશિષ્ટ વાંચો. નિર્ધારણ વર્ષ, કલમ અને જવાબની તારીખ તપાસો. સત્તાવાર પોર્ટલ પર ચકાસ્યા વિના કોઈ માંગ ચૂકવો નહીં.",
-      "glossary_keys": ["assessment", "limitation_period", "legal_notice"]
+      "glossary_keys": [
+        "assessment",
+        "limitation_period",
+        "legal_notice"
+      ]
     },
     "generic": {
       "label": "કાનૂની નોટિસ",
@@ -243,7 +276,62 @@
       "severity": "warning",
       "extra_step_title": "પ્રેષક અને ચોક્કસ માંગ ઓળખો",
       "extra_step_detail": "નોટિસ બે વાર વાંચો. કોણે મોકલી, શું માંગ્યું, તારીખ, રકમ અને કયા દસ્તાવેજોનો ઉલ્લેખ છે તે લખો. ફક્ત ફોન પર જવાબ ન આપો.",
-      "glossary_keys": ["legal_notice", "statutory_notice", "registered_post"]
+      "glossary_keys": [
+        "legal_notice",
+        "statutory_notice",
+        "registered_post"
+      ]
+    },
+    "traffic_challan": {
+      "label": "ટ્રાફિક / મેટ્રો દંડ નોટિસ",
+      "statute": "મોટર વ્હિકલ એક્ટ, 1988",
+      "topic": "ટ્રાફિક ઈ-ચલણ અથવા મેટ્રો દંડ",
+      "allegation": "વાહન નિયમ ભંગ બદલ દંડની રકમ બાકી હોવાનું જણાવાયું છે",
+      "consequence": "કેસ વર્ચ્યુઅલ કોર્ટ અથવા લોક અદાલતમાં જઈ શકે છે",
+      "deadline_label": "ચલણ ચકાસો અથવા જવાબ આપો",
+      "default_days": 30,
+      "severity": "normal",
+      "extra_step_title": "અધિકૃત પરિવહન પોર્ટલ પર ચલણ તપાસો",
+      "extra_step_detail": "ચુકવણી પહેલાં echallan.parivahan.gov.in પર વાહન નંબર અને ફોટો તપાસો.",
+      "glossary_keys": [
+        "legal_notice",
+        "demand_notice",
+        "limitation_period"
+      ]
+    },
+    "municipal_civic": {
+      "label": "મ્યુનિસિપલ / સોસાયટી નોટિસ",
+      "statute": "મ્યુનિસિપલ કાયદો અને સહકારી સોસાયટી કાયદો",
+      "topic": "મિલકત વેરો, પાણી બિલ અથવા સોસાયટી મેઇન્ટેનન્સ",
+      "allegation": "મ્યુનિસિપલ ટેક્સ અથવા સોસાયટી લેણું બાકી હોવાની માંગ છે",
+      "consequence": "દંડ, વ્યાજ અથવા વસૂલાતની કાર્યવાહી થઈ શકે છે",
+      "deadline_label": "હિસાબ ચકાસી ચુકવણી અથવા વાંધો રજૂ કરો",
+      "default_days": 15,
+      "severity": "warning",
+      "extra_step_title": "જૂની રસીદો અને મ્યુનિસિપલ પોર્ટલ ચકાસો",
+      "extra_step_detail": "જૂના ટેક્સ બિલ અને સોસાયટીના હિસાબ સાથે વિગતો સરખાવો.",
+      "glossary_keys": [
+        "demand_notice",
+        "assessment",
+        "registered_post"
+      ]
+    },
+    "cyber_dispute": {
+      "label": "સાયબર / UPI ખાતું ફ્રીઝ નોટિસ",
+      "statute": "આઈટી એક્ટ, 2000 અને બેંક નિયમો",
+      "topic": "શંકાસ્પદ UPI વ્યવહાર અથવા બેંક લિયન",
+      "allegation": "સાયબર ફરિયાદના કારણે બેંક ખાતાની રકમ રોકવામાં આવી છે",
+      "consequence": "સાયબર સેલની તપાસ સુધી રકમ ફ્રીઝ રહી શકે છે",
+      "deadline_label": "બેંકમાં KYC અને પુરાવા જમા કરો",
+      "default_days": 7,
+      "severity": "critical",
+      "extra_step_title": "બેંક અને 1930 હેલ્પલાઇન પર ખરાઈ કરો",
+      "extra_step_detail": "બેંકમાંથી ફરિયાદ નંબર લો. ખાતું ખોલાવવા કોઈને પૈસા ન મોકલો.",
+      "glossary_keys": [
+        "legal_notice",
+        "affidavit",
+        "statutory_notice"
+      ]
     }
   }
 }

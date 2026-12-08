@@ -61,5 +61,26 @@
     "description": "A consultant demands unpaid fees before filing a civil suit.",
     "notice_type": "generic",
     "text": "LEGAL NOTICE FOR RECOVERY OF PROFESSIONAL FEES\n\nDate: {{days_ago:9}}\n\nFrom:\nM/s Insight Design Studio LLP,\n3rd Floor, Design House, Banjara Hills,\nHyderabad 500034\n\nTo:\nMr. Karan Mehta,\nManaging Director, Brightline Foods Pvt. Ltd.,\nPlot 44, Industrial Estate, Hyderabad 500032\n\nSir,\n\nUnder instructions from my client, M/s Insight Design Studio LLP, I serve you this notice.\n\nMy client provided branding and packaging design services to your company under an agreement dated {{days_ago:240}}. All deliverables were completed and approved by your team on {{days_ago:90}}. The agreed professional fee was Rs. 2,40,000, of which Rs. 95,000 remains unpaid despite three invoices and repeated reminders.\n\nYou have neither raised any quality dispute in writing nor paid the balance. My client has therefore instructed me to demand the outstanding amount of Rs. 95,000 along with interest at 12% per annum from the due date.\n\nYou are hereby called upon to pay Rs. 95,000 together with interest within 15 days of receiving this notice. If you fail to do so, my client shall be constrained to file a civil suit for recovery before the competent court, entirely at your risk as to costs and consequences.\n\nYours faithfully,\nAdv. Ritu Malhotra\nFor Insight Design Studio LLP"
+  },
+  {
+    "id": "traffic-challan-demo",
+    "title": "Traffic e-Challan notice",
+    "description": "A Pune Traffic Police e-Challan notice under the Motor Vehicles Act demanding a compounding fine.",
+    "notice_type": "traffic_challan",
+    "text": "PUNE CITY TRAFFIC POLICE — E-CHALLAN NOTICE\n\nDate: {{days_ago:4}}\nChallan No.: MH12TC202699184\nVehicle No.: MH-12-AB-4321\n\nUnder the Motor Vehicles Act, 1988, a camera violation (No-Parking / Signal Jump) was recorded at FC Road, Pune on {{days_ago:6}}.\n\nCompounding fine payable: Rs. 1,500.\n\nYou are requested to verify the photograph on the Parivahan e-Challan portal and pay or contest the challan within 30 days, failing which the matter may be forwarded to the Virtual Traffic Court / Lok Adalat."
+  },
+  {
+    "id": "municipal-civic-demo",
+    "title": "Municipal property tax notice",
+    "description": "A PMC civic demand notice for overdue property tax arrears with a 15-day objection window.",
+    "notice_type": "municipal_civic",
+    "text": "PUNE MUNICIPAL CORPORATION (PMC) — TAX ASSESSMENT & DEMAND NOTICE\n\nDate: {{days_ago:5}}\nWard Office: Shivajinagar\nProperty ID: PMC-PT-2026-4410\n\nOn verification of your municipal property tax account, arrears of Rs. 18,400 remain unpaid for the assessment year.\n\nYou are hereby called upon to pay the verified property tax dues or submit a written objection with past receipts at the Ward Office within 15 days, failing which penal interest and recovery proceedings may follow."
+  },
+  {
+    "id": "cyber-dispute-demo",
+    "title": "Cyber UPI lien notice",
+    "description": "A bank notice informing a shopkeeper about a Cyber Cell lien on a disputed UPI receipt.",
+    "notice_type": "cyber_dispute",
+    "text": "BANK ACCOUNT LIEN & CYBER CELL INTIMATION\n\nDate: {{days_ago:2}}\nTo, Ganesh Kirana Store, Pune\n\nPursuant to an intimation via Cyber Crime Helpline 1930 (Acknowledgement No. MH-CYB-2026-7712) under the Information Technology Act, 2000, a lien mark of Rs. 12,500 has been placed on your account for UPI Transaction ID / UTR No. 634189201122.\n\nPlease visit your branch with KYC and invoice proof within 7 days so the Cyber Cell can verify your genuine sale."
   }
 ]
