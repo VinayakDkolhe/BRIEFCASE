@@ -294,16 +294,28 @@ class ApiError extends Error {
 }
 
 let activeApiLoads = 0;
+/** @type {number | null} */
+let loaderShowTimer = null;
 
 function beginMiniBriefcaseLoad() {
   activeApiLoads += 1;
-  const loader = document.getElementById("mini-briefcase-loader");
-  if (loader) loader.removeAttribute("hidden");
+  if (loaderShowTimer !== null) return;
+  loaderShowTimer = window.setTimeout(() => {
+    loaderShowTimer = null;
+    if (activeApiLoads > 0) {
+      const loader = document.getElementById("mini-briefcase-loader");
+      if (loader) loader.removeAttribute("hidden");
+    }
+  }, 110);
 }
 
 function endMiniBriefcaseLoad() {
   activeApiLoads = Math.max(0, activeApiLoads - 1);
   if (activeApiLoads === 0) {
+    if (loaderShowTimer !== null) {
+      window.clearTimeout(loaderShowTimer);
+      loaderShowTimer = null;
+    }
     const loader = document.getElementById("mini-briefcase-loader");
     if (loader) loader.setAttribute("hidden", "");
   }
@@ -312,17 +324,17 @@ function endMiniBriefcaseLoad() {
 /**
  * Fetch JSON with a timeout and a single, friendly error shape.
  * @param {string} path
- * @param {RequestInit & { timeout?: number }} [options]
+ * @param {RequestInit & { timeout?: number, quiet?: boolean }} [options]
  * @returns {Promise<any>}
  */
 async function api(path, options = {}) {
-  const { timeout = 30000, ...init } = options;
+  const { timeout = 30000, quiet = false, ...init } = options;
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeout);
   const headers = new Headers(init.headers || {});
   if (!headers.has("Accept")) headers.set("Accept", "application/json");
 
-  beginMiniBriefcaseLoad();
+  if (!quiet) beginMiniBriefcaseLoad();
   try {
     const response = await fetch(path, { ...init, headers, signal: controller.signal });
     const raw = await response.text();
@@ -363,7 +375,7 @@ async function api(path, options = {}) {
     });
   } finally {
     window.clearTimeout(timer);
-    endMiniBriefcaseLoad();
+    if (!quiet) endMiniBriefcaseLoad();
   }
 }
 
@@ -509,7 +521,9 @@ function languageName(code) {
 
 async function loadBootstrap() {
   try {
-    const data = await api("/api/bootstrap?language=" + encodeURIComponent(state.language));
+    const data = await api("/api/bootstrap?language=" + encodeURIComponent(state.language), {
+      quiet: true,
+    });
     applyBootstrap(data);
   } catch (error) {
     const apiError = /** @type {ApiError} */ (error);
@@ -1234,7 +1248,7 @@ function renderAnalysis(data) {
     setGuidedStep(3);
   }
   renderHighlightedNotice(data.original_text || "", "all");
-  loadPersonalizedGuide();
+  loadPersonalizedGuide(true);
   renderSteps(data.steps || [], data.analysis_id, labels);
   renderGlossary(data.glossary || []);
   renderReply(data.reply || {}, labels);
@@ -2179,7 +2193,7 @@ function bindLegalAid() {
 
 async function loadLegalAidOptions() {
   try {
-    const data = await api("/api/legal-aid/options", { timeout: 30000 });
+    const data = await api("/api/legal-aid/options", { timeout: 30000, quiet: true });
     state.aidOptions = data;
     const select = selectById("aid-state");
     select.textContent = "";
@@ -2374,7 +2388,7 @@ function updateAccountUI() {
 
 async function loadAccount() {
   try {
-    const data = await api("/api/auth/me", { timeout: 15000 });
+    const data = await api("/api/auth/me", { timeout: 15000, quiet: true });
     state.account.user = data && data.user ? data.user : null;
   } catch (error) {
     state.account.user = null;
@@ -2851,7 +2865,7 @@ function renderAudioJobStatus(message) {
 function pollAudioJob(jobId, attempt) {
   window.setTimeout(async () => {
     try {
-      const job = await api("/api/jobs/" + encodeURIComponent(jobId));
+      const job = await api("/api/jobs/" + encodeURIComponent(jobId), { quiet: true });
       if (job.status === "done") {
         const player = byId("case-audio-player");
         player.src = "/api/jobs/" + encodeURIComponent(jobId) + "/audio";
@@ -3057,6 +3071,8 @@ function setPage(page, updateHistory = true) {
 
   if (page === "cases") {
     ensureCasesPage();
+  } else if (page === "guide" && !state.guide) {
+    loadGuide();
   }
 }
 
@@ -3163,9 +3179,12 @@ async function init() {
   applyWebsiteLanguage(state.language);
 
   await loadBootstrap();
-  await Promise.allSettled([loadLegalAidOptions(), loadGuide(), loadAccount()]);
+  const initialPage = resolvePageFromUrl();
+  const startupTasks = [loadLegalAidOptions(), loadAccount()];
+  if (initialPage === "guide") startupTasks.push(loadGuide());
+  await Promise.allSettled(startupTasks);
 
-  if (resolvePageFromUrl() === "cases") {
+  if (initialPage === "cases") {
     await ensureCasesPage();
   }
 
@@ -4278,7 +4297,7 @@ function bindPersonalizedGuide() {
   }
 }
 
-async function loadPersonalizedGuide() {
+async function loadPersonalizedGuide(quiet = false) {
   if (!state.analysis) return;
   const statusEl = document.getElementById("personalized-status");
   const outEl = document.getElementById("personalized-output");
@@ -4304,6 +4323,7 @@ async function loadPersonalizedGuide() {
         language: state.language,
       }),
       timeout: 45000,
+      quiet,
     });
 
     setText("personalized-first-step", res.first_step || "");
@@ -4414,6 +4434,7 @@ async function runScamCheck(text, language) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: text.slice(0, 25000), language }),
       timeout: 15000,
+      quiet: true,
     });
     card.classList.remove("risk-low", "risk-caution", "risk-high_scam_risk");
     card.classList.add("risk-" + res.risk_level);

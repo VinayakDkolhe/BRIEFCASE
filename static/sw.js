@@ -1,5 +1,5 @@
 /* BRIEFCASE offline PWA Service Worker */
-const CACHE_NAME = "briefcase-shell-v5";
+const CACHE_NAME = "briefcase-shell-v6";
 const SHELL_URLS = [
   "/",
   "/static/css/styles.css",
