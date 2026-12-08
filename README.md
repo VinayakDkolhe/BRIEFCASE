@@ -1,4 +1,4 @@
-# BRIEFCASE (NyayaDost)
+# BRIEFCASE 
 
 **Legal and civic notices explained in plain, everyday language.**
 
