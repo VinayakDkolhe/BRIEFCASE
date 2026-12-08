@@ -3533,6 +3533,10 @@ html[data-page="cases"] .aid-section {
   .case-detail-grid {
     grid-template-columns: 1fr;
   }
+
+  .guide-controls .button {
+    width: 100%;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -6622,5 +6626,175 @@ html.briefcase-intro-pending .briefcase-stage[hidden] {
 
   .workspace-quick-bar .quick-chip-row {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Full-Screen Viewport Expansion & Fullscreen Tab/Grid Symmetry
+   ========================================================================== */
+
+:root {
+  --max-w: 100%;
+}
+
+.header-inner {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 clamp(14px, 1.8vw, 32px);
+}
+
+.site-nav {
+  margin-left: auto;
+  margin-right: auto;
+  gap: clamp(14px, 2vw, 34px);
+}
+
+.header-actions {
+  margin-left: 0;
+}
+
+main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 clamp(12px, 1.6vw, 28px) 72px;
+}
+
+.workspace,
+.guide-section,
+.aid-section,
+.cases-section {
+  width: 100%;
+  max-width: none;
+  padding: clamp(20px, 2.2vw, 34px);
+}
+
+.main-chatbot-section {
+  width: 100%;
+  max-width: none;
+  margin: 0 0 28px;
+  padding: clamp(24px, 2.5vw, 38px) clamp(20px, 2.4vw, 36px);
+  border-radius: 16px;
+}
+
+.espresso-inner {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.82fr);
+  gap: clamp(24px, 3vw, 48px);
+}
+
+.footer-inner {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 30px clamp(16px, 2vw, 34px) 34px;
+  grid-template-columns: minmax(260px, 1.05fr) minmax(180px, 0.55fr) minmax(300px, 1.2fr);
+}
+
+.workspace-top-bar,
+.guide-section .section-heading,
+.aid-section .section-heading,
+.cases-section .section-heading {
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  gap: clamp(20px, 2.5vw, 40px);
+}
+
+.workspace-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 1.8vw, 28px);
+}
+
+.workspace .panel,
+.auth-panel,
+.cases-list-panel,
+.aid-form,
+.aid-result-panel,
+.case-detail-panel {
+  padding: clamp(22px, 2vw, 32px);
+}
+
+.aid-grid {
+  grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(18px, 1.8vw, 28px);
+}
+
+.cases-grid,
+.guide-grid,
+.case-detail-grid {
+  gap: clamp(18px, 1.8vw, 26px);
+}
+
+.guide-controls {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(200px, 0.42fr);
+  gap: 16px;
+}
+
+/* Comfortable reading measure so wide fullscreen panels remain effortless to scan */
+.summary-body,
+.written-only-body,
+.guide-overview,
+.guide-step p,
+.timeline-action,
+.case-analysis .summary-body,
+.workspace-hero-sub {
+  max-width: 72ch;
+  line-height: 1.72;
+}
+
+.empty-state {
+  align-items: center;
+}
+
+.empty-feature-grid {
+  width: 100%;
+  max-width: 680px;
+}
+
+/* Wide / Fullscreen enhancements */
+@media (min-width: 1400px) {
+  .input-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .aid-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  main {
+    padding: 0 14px 72px;
+  }
+
+  .workspace-top-bar,
+  .workspace-grid,
+  .espresso-inner,
+  .guide-section .section-heading,
+  .aid-section .section-heading,
+  .cases-section .section-heading,
+  .guide-controls,
+  .guide-header,
+  .guide-grid,
+  .aid-grid,
+  .cases-grid,
+  .case-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-controls .button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  main {
+    padding: 0 10px 96px;
+  }
+
+  .input-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
