@@ -28,6 +28,6 @@ smoke-report.json
 
 # Local encryption key, encrypted objects, and database dumps
 .dev_secret
-data/
+/data/
 *.dump
 *.sql.gz
