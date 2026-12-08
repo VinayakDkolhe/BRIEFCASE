@@ -6072,3 +6072,555 @@ html.briefcase-intro-pending .briefcase-stage[hidden] {
     transition-duration: 0.14s !important;
   }
 }
+
+/* ==========================================================================
+   Unified Dual-Tone Brown & Cream Frame Across ALL Pages + Header/Grid Symmetry
+   ========================================================================== */
+
+/* 1. Single-Line Header Precision & Proportional Squircle Controls */
+.site-header {
+  background: rgba(255, 252, 247, 0.78);
+  -webkit-backdrop-filter: blur(26px) saturate(210%);
+  backdrop-filter: blur(26px) saturate(210%);
+}
+
+[data-theme="dark"] .site-header {
+  background: rgba(48, 37, 29, 0.8);
+}
+
+.header-inner {
+  padding: 0 22px;
+  gap: 16px;
+}
+
+.brand {
+  gap: 10px;
+}
+
+.brand-native {
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.site-nav {
+  gap: 16px;
+}
+
+.site-nav a {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  padding: 8px 2px;
+}
+
+.header-actions {
+  gap: 8px;
+  margin-left: 10px;
+  flex-shrink: 0;
+}
+
+.header-actions .header-lang-select,
+.header-actions .text-size-toggle,
+.header-actions .mode-chip,
+.header-actions .account-chip,
+.header-actions .theme-toggle {
+  flex-shrink: 0;
+  white-space: nowrap;
+  height: 40px;
+  min-height: 40px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-actions .header-lang-select {
+  width: auto;
+  max-width: 146px;
+  padding: 0 30px 0 12px;
+  font-size: 0.78rem !important;
+}
+
+.header-actions .text-size-toggle,
+.header-actions .mode-chip,
+.header-actions .account-chip {
+  padding: 0 12px !important;
+  font-size: 0.76rem !important;
+}
+
+.header-actions .theme-toggle {
+  flex: 0 0 62px;
+  width: 62px;
+  padding: 0 8px;
+  justify-content: space-between;
+  border-radius: 13px !important;
+}
+
+.header-actions .theme-knob {
+  top: 5px;
+  left: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+[data-theme="dark"] .header-actions .theme-knob {
+  transform: translateX(24px);
+}
+
+/* Compact header band on 1101–1260px laptops before switching to mobile menu */
+@media (max-width: 1260px) and (min-width: 1101px) {
+  .header-inner {
+    padding: 0 16px;
+    gap: 12px;
+  }
+
+  .brand-native {
+    display: none;
+  }
+
+  .site-nav {
+    gap: 12px;
+  }
+
+  .site-nav a {
+    font-size: 0.7rem;
+  }
+
+  .header-actions {
+    gap: 6px;
+    margin-left: 4px;
+  }
+}
+
+/* Switch to hamburger drawer cleanly before header items ever wrap */
+@media (max-width: 1100px) {
+  .site-nav,
+  #desktop-header-actions {
+    display: none !important;
+  }
+
+  .hamburger-btn {
+    display: inline-flex;
+  }
+}
+
+/* 2. Dual-Tone Deep Espresso Frame & Top Heading Band Across All 4 Pages */
+.workspace,
+.guide-section,
+.aid-section,
+.cases-section {
+  background: var(--espresso);
+  color: #f7f2eb;
+  border-radius: 16px;
+  padding: 28px;
+  margin-top: 18px;
+  margin-bottom: 28px;
+  border-top: none;
+  box-shadow: 0 28px 64px -26px rgba(77, 41, 13, 0.45);
+}
+
+.guide-section .section-heading,
+.aid-section .section-heading,
+.cases-section .section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.85fr);
+  gap: 24px;
+  align-items: end;
+  padding-bottom: 22px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid rgba(255, 248, 240, 0.22);
+}
+
+.guide-section .section-heading .eyebrow,
+.aid-section .section-heading .eyebrow,
+.cases-section .section-heading .eyebrow {
+  color: #ebb05e;
+  margin-bottom: 6px;
+}
+
+.guide-section .section-heading .eyebrow-rule,
+.aid-section .section-heading .eyebrow-rule,
+.cases-section .section-heading .eyebrow-rule {
+  background: #f39c12;
+}
+
+.guide-section .section-heading h2,
+.aid-section .section-heading h2,
+.cases-section .section-heading h2 {
+  margin: 0;
+  color: #f7efe4;
+  font-size: clamp(1.9rem, 3.2vw, 2.7rem);
+  line-height: 1.08;
+}
+
+.guide-section .section-heading .section-note,
+.aid-section .section-heading .section-note,
+.cases-section .section-heading .section-note {
+  color: #eadbc9;
+  justify-self: start;
+  text-align: left;
+  max-width: 48ch;
+  margin: 0;
+}
+
+/* Uniform Frosted Warm-Cream Surfaces Inside Dual-Tone Outer Frame (Light Mode) */
+.guide-controls,
+.guide-empty,
+.guide-header,
+.guide-grid > .card,
+.guide-side > .card,
+.guide-content .loading-block,
+.aid-form,
+.aid-result-panel,
+.auth-panel,
+.cases-list-panel,
+.case-detail-panel {
+  background: rgba(255, 252, 247, 0.64);
+  color: #4d290d;
+  -webkit-backdrop-filter: blur(26px) saturate(210%);
+  backdrop-filter: blur(26px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.64);
+  border-radius: 13px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 18px 40px -24px rgba(18, 8, 2, 0.45);
+}
+
+/* Readable light-mode headings, body & muted text inside cream panels */
+.guide-section .card h3,
+.guide-section .card h4,
+.guide-header h3,
+.guide-section label,
+.aid-section .panel h3,
+.aid-section .panel h4,
+.aid-result-head h3,
+.aid-section label,
+.cases-section .panel h3,
+.cases-section .panel h4,
+.case-detail-head h3,
+.cases-section label,
+.guide-step strong,
+.aid-facts dd,
+.aid-empty h3 {
+  color: #4d290d;
+}
+
+.guide-overview,
+.plain-list li,
+.timeline-action,
+.guide-native p:last-child,
+.aid-note,
+.auth-hello,
+.case-steps li,
+.case-deadline-item,
+.case-doc-item {
+  color: #543114;
+}
+
+.guide-step p,
+.guide-disclaimer-card p:last-child,
+.aid-empty p,
+.aid-result-head .field-hint,
+.cases-empty,
+.guide-section .field-hint,
+.aid-section .field-hint,
+.cases-section .field-hint,
+.aid-section .panel-note,
+.cases-section .panel-note {
+  color: #6b492e;
+}
+
+/* Harmonized Dark Cocoa-Umber Surfaces Inside All 4 Pages (Dark Mode) */
+[data-theme="dark"] .guide-controls,
+[data-theme="dark"] .guide-empty,
+[data-theme="dark"] .guide-header,
+[data-theme="dark"] .guide-grid > .card,
+[data-theme="dark"] .guide-side > .card,
+[data-theme="dark"] .guide-content .loading-block,
+[data-theme="dark"] .aid-form,
+[data-theme="dark"] .aid-result-panel,
+[data-theme="dark"] .auth-panel,
+[data-theme="dark"] .cases-list-panel,
+[data-theme="dark"] .case-detail-panel {
+  background: rgba(54, 42, 33, 0.56);
+  color: #f3ebe1;
+  border: 1px solid rgba(243, 235, 225, 0.18);
+  box-shadow: 0 1px 0 rgba(255, 248, 240, 0.12) inset, 0 18px 40px -24px rgba(15, 9, 5, 0.58);
+}
+
+[data-theme="dark"] .guide-disclaimer-card {
+  background: rgba(74, 58, 45, 0.54);
+  border-color: rgba(243, 235, 225, 0.24);
+}
+
+[data-theme="dark"] .guide-section .card h3,
+[data-theme="dark"] .guide-section .card h4,
+[data-theme="dark"] .guide-header h3,
+[data-theme="dark"] .guide-section label,
+[data-theme="dark"] .aid-section .panel h3,
+[data-theme="dark"] .aid-section .panel h4,
+[data-theme="dark"] .aid-result-head h3,
+[data-theme="dark"] .aid-section label,
+[data-theme="dark"] .cases-section .panel h3,
+[data-theme="dark"] .cases-section .panel h4,
+[data-theme="dark"] .case-detail-head h3,
+[data-theme="dark"] .cases-section label,
+[data-theme="dark"] .guide-step strong,
+[data-theme="dark"] .aid-facts dd,
+[data-theme="dark"] .aid-empty h3,
+[data-theme="dark"] .auth-hello,
+[data-theme="dark"] .guide-native p:last-child,
+[data-theme="dark"] .aid-note,
+[data-theme="dark"] .case-deadline-item,
+[data-theme="dark"] .case-doc-item {
+  color: #f3ebe1;
+}
+
+[data-theme="dark"] .guide-overview,
+[data-theme="dark"] .guide-step p,
+[data-theme="dark"] .plain-list li,
+[data-theme="dark"] .timeline-action,
+[data-theme="dark"] .guide-disclaimer-card p:last-child,
+[data-theme="dark"] .case-steps li,
+[data-theme="dark"] .aid-empty p,
+[data-theme="dark"] .aid-result-head .field-hint,
+[data-theme="dark"] .cases-empty,
+[data-theme="dark"] .guide-section .field-hint,
+[data-theme="dark"] .aid-section .field-hint,
+[data-theme="dark"] .cases-section .field-hint,
+[data-theme="dark"] .aid-section .panel-note,
+[data-theme="dark"] .cases-section .panel-note {
+  color: #d6c6b5;
+}
+
+.aid-facts {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* 3. Strict Symmetry & Equal-Height Layouts Across All Views */
+/* Main workspace quick sample chips: balanced 2x2 grid */
+.workspace-quick-bar {
+  width: 100%;
+  justify-items: stretch;
+}
+
+.workspace-quick-bar .quick-chip-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.workspace-quick-bar .quick-chip {
+  width: 100%;
+  text-align: center;
+}
+
+/* Explain Notice 4 input tabs -> symmetrical 2x2 grid */
+.input-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.input-tabs .tab-btn {
+  width: 100%;
+  text-align: center;
+}
+
+/* Explain Notice 6 result tabs -> symmetrical 3x2 grid */
+.result-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.result-tabs .tab-btn {
+  width: 100%;
+  text-align: center;
+}
+
+/* Legal Guides filters, header, and balanced columns */
+.guide-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+  padding: 20px;
+}
+
+.guide-controls .button {
+  min-width: 180px;
+}
+
+.guide-header {
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  align-items: stretch;
+}
+
+.guide-native {
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.guide-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.guide-side {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 16px;
+  align-content: stretch;
+}
+
+/* Free Legal Aid -> equal height balanced 2-column grid + crisp 2-button secondary row */
+.aid-grid {
+  grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.08fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.aid-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.aid-form-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+#aid-submit {
+  grid-column: 1 / -1;
+}
+
+.aid-form-actions .button {
+  margin-top: 0;
+  width: 100%;
+}
+
+.aid-result-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 440px;
+}
+
+.aid-empty {
+  flex: 1;
+  min-height: 100%;
+  padding: 28px 20px;
+}
+
+.aid-quick-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.aid-quick-links .button {
+  width: 100%;
+}
+
+/* My Cases -> 50/50 equal-width AND equal-height symmetrical panels */
+.cases-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.auth-panel,
+.cases-list-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+}
+
+.cases-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px 18px;
+  border: 1px dashed var(--rule);
+  border-radius: 10px;
+  background: var(--surface-2);
+  margin-top: 4px;
+}
+
+.cases-empty p {
+  margin: 0;
+  max-width: 38ch;
+}
+
+/* Bottom Trust Strip -> harmonizes nicely with all dual-tone sections */
+.trust-strip {
+  margin-top: 24px;
+  border-radius: 16px;
+  border: 1px solid rgba(77, 41, 13, 0.22);
+  box-shadow: var(--shadow-panel);
+}
+
+[data-theme="dark"] .trust-strip {
+  border-color: rgba(243, 235, 225, 0.16);
+}
+
+/* Clean Responsive Collapse Without Overflow or Broken Wrapping */
+@media (max-width: 960px) {
+  .guide-section .section-heading,
+  .aid-section .section-heading,
+  .cases-section .section-heading {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+
+  .guide-section .section-heading .section-note,
+  .aid-section .section-heading .section-note,
+  .cases-section .section-heading .section-note {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .guide-controls,
+  .guide-header,
+  .guide-grid,
+  .aid-grid,
+  .cases-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-controls .button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .guide-section,
+  .aid-section,
+  .cases-section {
+    padding: 16px 12px;
+    border-radius: 12px;
+    margin-top: 10px;
+  }
+
+  .result-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aid-form-actions,
+  .aid-quick-links {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-quick-bar .quick-chip-row {
+    grid-template-columns: 1fr;
+  }
+}
