@@ -4573,12 +4573,15 @@ function clearBriefcaseTimers() {
 }
 
 /**
- * Play the 3D Briefcase unlatch + opening animation.
+ * Play the full-screen Briefcase unlatch + smooth opening animation.
+ * - "first": starts closed over the whole viewport, unlatches, and smoothly parts open (~1.12s).
+ * - "switch": glides closed smoothly, switches page underneath, then unlatches & opens (~1.22s).
  * @param {{ mode?: "first" | "switch", onMidpoint?: () => void }} [opts]
  */
 function playBriefcaseOpen(opts = {}) {
   const stage = document.getElementById("briefcase-stage");
   if (!stage) {
+    document.documentElement.classList.remove("briefcase-intro-pending");
     if (opts.onMidpoint) opts.onMidpoint();
     return;
   }
@@ -4587,50 +4590,68 @@ function playBriefcaseOpen(opts = {}) {
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   clearBriefcaseTimers();
 
-  const caption = document.getElementById("briefcase-stage-caption");
-  if (caption) {
-    caption.textContent = mode === "switch" ? "Opening section…" : "Opening your BRIEFCASE…";
+  if (reduced) {
+    document.documentElement.classList.remove("briefcase-intro-pending");
+    if (opts.onMidpoint) opts.onMidpoint();
+    stage.classList.remove("is-active", "is-unlatched", "is-parted", "is-closing-glide");
+    stage.setAttribute("hidden", "");
+    return;
   }
 
-  stage.classList.remove("is-unlatched", "is-open", "is-fading", "is-closing");
-  stage.removeAttribute("hidden");
-  void stage.offsetWidth;
-  stage.classList.add("is-active");
+  if (mode === "switch") {
+    // Smoothly glide closed from edges, swap page under cover, then unlatch & open smoothly
+    stage.classList.remove("is-closing-glide");
+    stage.classList.add("is-active", "is-unlatched", "is-parted");
+    stage.removeAttribute("hidden");
+    void stage.offsetWidth;
 
-  if (reduced) {
-    if (opts.onMidpoint) opts.onMidpoint();
-    stage.classList.add("is-fading");
+    // Step 1: Close smoothly (~440ms)
+    stage.classList.add("is-closing-glide");
+    stage.classList.remove("is-parted");
+
     briefcaseTimers.push(
       window.setTimeout(() => {
-        stage.classList.remove("is-active", "is-fading");
+        stage.classList.remove("is-unlatched");
+        if (opts.onMidpoint) opts.onMidpoint();
+      }, 430),
+      window.setTimeout(() => {
+        stage.classList.remove("is-closing-glide");
+        stage.classList.add("is-unlatched");
+      }, 520),
+      window.setTimeout(() => {
+        stage.classList.add("is-parted");
+      }, 640),
+      window.setTimeout(() => {
+        stage.classList.remove("is-active", "is-unlatched", "is-parted");
         stage.setAttribute("hidden", "");
-      }, 150)
+      }, 1380)
     );
     return;
   }
 
-  const unlatchDelay = mode === "switch" ? 50 : 110;
-  const openDelay = mode === "switch" ? 130 : 260;
-  const midDelay = mode === "switch" ? 290 : 580;
-  const fadeDelay = mode === "switch" ? 370 : 760;
-  const doneDelay = mode === "switch" ? 650 : 1120;
+  // First-time open: starts cleanly closed over the whole screen, then smoothly parts open
+  stage.classList.remove("is-unlatched", "is-parted", "is-closing-glide");
+  stage.classList.add("is-active");
+  stage.removeAttribute("hidden");
+  document.documentElement.classList.remove("briefcase-intro-pending");
+  void stage.offsetWidth;
 
   briefcaseTimers.push(
-    window.setTimeout(() => stage.classList.add("is-unlatched"), unlatchDelay),
-    window.setTimeout(() => stage.classList.add("is-open"), openDelay),
     window.setTimeout(() => {
-      if (opts.onMidpoint) opts.onMidpoint();
-    }, midDelay),
-    window.setTimeout(() => stage.classList.add("is-fading"), fadeDelay),
+      stage.classList.add("is-unlatched");
+    }, 140),
     window.setTimeout(() => {
-      stage.classList.remove("is-active", "is-unlatched", "is-open", "is-fading");
+      stage.classList.add("is-parted");
+    }, 320),
+    window.setTimeout(() => {
+      stage.classList.remove("is-active", "is-unlatched", "is-parted");
       stage.setAttribute("hidden", "");
-    }, doneDelay)
+    }, 1060)
   );
 }
 
 /**
- * Play the 3D Briefcase closing & latching animation when navigating away or closing.
+ * Play the full-screen Briefcase closing & latching animation when navigating away or closing.
  * @param {() => void} [onComplete]
  */
 function playBriefcaseClose(onComplete) {
@@ -4640,34 +4661,37 @@ function playBriefcaseClose(onComplete) {
     return;
   }
   clearBriefcaseTimers();
-  const caption = document.getElementById("briefcase-stage-caption");
-  if (caption) caption.textContent = "Closing your BRIEFCASE…";
 
-  stage.classList.remove("is-fading");
-  stage.classList.add("is-active", "is-unlatched", "is-open", "is-closing");
+  stage.classList.add("is-active", "is-unlatched", "is-parted", "is-closing-glide");
   stage.removeAttribute("hidden");
   void stage.offsetWidth;
 
   briefcaseTimers.push(
     window.setTimeout(() => {
-      stage.classList.remove("is-open");
-    }, 30),
+      stage.classList.remove("is-parted");
+    }, 20),
     window.setTimeout(() => {
       stage.classList.remove("is-unlatched");
-    }, 280),
+    }, 440),
     window.setTimeout(() => {
+      stage.classList.remove("is-closing-glide");
       if (onComplete) onComplete();
-    }, 520)
+    }, 720)
   );
 }
 
 function initBriefcaseAnimations() {
   const stage = document.getElementById("briefcase-stage");
-  if (!stage) return;
+  if (!stage) {
+    document.documentElement.classList.remove("briefcase-intro-pending");
+    return;
+  }
 
+  // Tap overlay anytime to dismiss immediately if needed
   stage.addEventListener("click", () => {
     clearBriefcaseTimers();
-    stage.classList.remove("is-active", "is-unlatched", "is-open", "is-fading", "is-closing");
+    document.documentElement.classList.remove("briefcase-intro-pending");
+    stage.classList.remove("is-active", "is-unlatched", "is-parted", "is-closing-glide");
     stage.setAttribute("hidden", "");
   });
 
@@ -4681,16 +4705,18 @@ function initBriefcaseAnimations() {
   } catch {
     alreadyOpened = false;
   }
-  if (!alreadyOpened) {
+  if (!alreadyOpened || document.documentElement.classList.contains("briefcase-intro-pending")) {
     playBriefcaseOpen({ mode: "first" });
+  } else {
+    document.documentElement.classList.remove("briefcase-intro-pending");
   }
 
-  // Visual closing effect when closing the tab/window (no blocking prompt)
+  // Trigger visual close state on tab close / unload (no blocking dialog)
   window.addEventListener("pagehide", () => {
     playBriefcaseClose();
   });
 
-  // Re-open smoothly if restored from browser back/forward cache
+  // Smooth open when restored from back/forward navigation cache
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) {
       playBriefcaseOpen({ mode: "switch" });

@@ -5591,276 +5591,222 @@ body.bot-drawer-open .voice-bot-fab {
 }
 
 /* ==========================================================================
-   Briefcase 3D Opening / Page-Switch / Closing Stage Animation
+   Full-Screen Website-Themed Briefcase Opening / Page-Switch / Closing Stage
    ========================================================================== */
+
+html.briefcase-intro-pending .briefcase-stage {
+  display: block;
+  pointer-events: auto;
+}
 
 .briefcase-stage {
   position: fixed;
   inset: 0;
   z-index: 120;
-  display: grid;
-  place-items: center;
+  overflow: hidden;
   pointer-events: none;
-  opacity: 0;
 }
 
 .briefcase-stage[hidden] {
   display: none;
 }
 
+html.briefcase-intro-pending .briefcase-stage[hidden] {
+  display: block;
+}
+
 .briefcase-stage.is-active {
   pointer-events: auto;
-  opacity: 1;
 }
 
-.briefcase-backdrop {
+.briefcase-veil {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 42%, rgba(250, 246, 239, 0.94), rgba(227, 217, 203, 0.96));
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  transition: opacity 0.38s ease;
+  background: radial-gradient(circle at 50% 48%, rgba(244, 239, 232, 0.72), rgba(77, 41, 13, 0.35));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 1;
+  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-theme="dark"] .briefcase-backdrop {
-  background: radial-gradient(circle at 50% 42%, rgba(56, 31, 14, 0.95), rgba(28, 15, 6, 0.98));
+[data-theme="dark"] .briefcase-veil {
+  background: radial-gradient(circle at 50% 48%, rgba(54, 28, 10, 0.78), rgba(20, 10, 3, 0.6));
 }
 
-.briefcase-stage.is-fading .briefcase-backdrop {
+.briefcase-stage.is-parted .briefcase-veil {
   opacity: 0;
 }
 
-.briefcase-box {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  perspective: 1100px;
-}
-
-.briefcase-shadow {
-  position: absolute;
-  bottom: 36px;
-  width: 240px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(45, 22, 8, 0.28);
-  filter: blur(14px);
-  transform: scaleX(1);
-  transition: transform 0.55s ease, opacity 0.45s ease;
-}
-
-.briefcase-body {
-  position: relative;
-  width: 256px;
-  height: 178px;
-  transform-style: preserve-3d;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
-}
-
-.briefcase-lining {
-  position: absolute;
-  inset: 10px 8px 8px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #3e220f 0%, #59351c 100%);
-  box-shadow: inset 0 8px 20px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-}
-
-.briefcase-paper {
-  width: 86%;
-  height: 76%;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #fffdf9 0%, #f5efe4 100%);
-  border: 1px solid #d9cbb8;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  transform: translateY(22px) scale(0.95);
-  opacity: 0.7;
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
-}
-
-.briefcase-paper-crest {
-  font-family: var(--font-display, inherit);
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: #4d290d;
-}
-
-.briefcase-paper-sub {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: #8c5a2b;
-}
-
-.briefcase-paper-lines {
-  width: 62%;
-  height: 4px;
-  margin-top: 4px;
-  border-radius: 999px;
-  background: repeating-linear-gradient(
-    to right,
-    #d6c4ae 0 28px,
-    transparent 28px 34px
-  );
-}
-
-.briefcase-front-wall {
-  position: absolute;
-  inset: 0;
-  border-radius: 16px;
-  background: linear-gradient(165deg, #744926 0%, #523015 55%, #3d210d 100%);
-  border: 2px solid #2d1708;
-  box-shadow: 0 18px 40px rgba(34, 16, 4, 0.35), inset 0 1px 0 rgba(255, 224, 184, 0.22);
-  clip-path: inset(46% 0 0 0 round 0 0 16px 16px);
-}
-
-.briefcase-stitch {
-  position: absolute;
-  inset: 7px;
-  border-radius: 10px;
-  border: 1.5px dashed rgba(242, 209, 162, 0.42);
-  pointer-events: none;
-}
-
-.briefcase-lid {
+.briefcase-top-flap {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 112px;
-  transform-origin: 50% 6px;
-  transform-style: preserve-3d;
-  transform: rotateX(0deg);
-  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  right: 0;
+  height: 52.5dvh;
+  background: linear-gradient(175deg, #5e3412 0%, var(--espresso) 55%, var(--espresso-deep) 100%);
+  border-bottom: 3px solid rgba(25, 11, 2, 0.9);
+  border-bottom-left-radius: clamp(18px, 3vw, 34px);
+  border-bottom-right-radius: clamp(18px, 3vw, 34px);
+  box-shadow:
+    0 22px 48px rgba(34, 16, 4, 0.48),
+    inset 0 1px 0 rgba(255, 232, 198, 0.2),
+    inset 0 -3px 0 rgba(243, 156, 18, 0.22);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
 }
 
-.briefcase-handle {
+[data-theme="dark"] .briefcase-top-flap {
+  background: linear-gradient(175deg, #4b260c 0%, var(--espresso) 55%, var(--espresso-deep) 100%);
+  border-bottom-color: rgba(12, 5, 1, 0.95);
+}
+
+.briefcase-bottom-case {
   position: absolute;
-  top: -24px;
-  left: 50%;
-  width: 82px;
-  height: 26px;
-  transform: translateX(-50%);
-  border: 7px solid #492810;
-  border-bottom: none;
-  border-radius: 18px 18px 0 0;
-  box-shadow: inset 0 2px 0 rgba(255, 215, 165, 0.25), 0 3px 6px rgba(0, 0, 0, 0.22);
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 50dvh;
+  background: linear-gradient(180deg, var(--espresso-deep) 0%, var(--espresso) 52%, #2c1605 100%);
+  border-top: 2px solid rgba(243, 156, 18, 0.3);
+  box-shadow:
+    inset 0 24px 48px rgba(15, 7, 1, 0.42),
+    inset 0 -1px 0 rgba(255, 224, 184, 0.12);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
 }
 
-.briefcase-handle::before,
-.briefcase-handle::after {
+[data-theme="dark"] .briefcase-bottom-case {
+  background: linear-gradient(180deg, var(--espresso-deep) 0%, var(--espresso) 60%, #190c03 100%);
+}
+
+/* Smooth glide open across the full screen */
+.briefcase-stage.is-parted .briefcase-top-flap {
+  transform: translate3d(0, -112%, 0);
+}
+
+.briefcase-stage.is-parted .briefcase-bottom-case {
+  transform: translate3d(0, 106%, 0);
+}
+
+/* Slightly faster closing glide when shutting over the screen */
+.briefcase-stage.is-closing-glide .briefcase-top-flap,
+.briefcase-stage.is-closing-glide .briefcase-bottom-case {
+  transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.briefcase-top-stitch {
+  position: absolute;
+  inset: 14px 18px 16px;
+  border-radius: 0 0 clamp(14px, 2.4vw, 26px) clamp(14px, 2.4vw, 26px);
+  border: 1.5px dashed rgba(244, 239, 232, 0.24);
+  border-top: none;
+  pointer-events: none;
+}
+
+.briefcase-bottom-stitch {
+  position: absolute;
+  inset: 16px 18px 14px;
+  border: 1.5px dashed rgba(244, 239, 232, 0.2);
+  border-bottom: none;
+  pointer-events: none;
+}
+
+.briefcase-bottom-trim {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(72vw, 680px);
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(243, 156, 18, 0.38), transparent);
+}
+
+.briefcase-top-handle {
+  position: absolute;
+  top: clamp(18px, 4dvh, 42px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(120px, 22vw, 210px);
+  height: clamp(26px, 4.4dvh, 38px);
+  border: 8px solid #2b1504;
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(180deg, rgba(255, 224, 184, 0.08), transparent);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 184, 0.22),
+    0 6px 14px rgba(15, 7, 1, 0.35);
+}
+
+.briefcase-top-handle::before,
+.briefcase-top-handle::after {
   content: "";
   position: absolute;
-  bottom: -4px;
-  width: 12px;
-  height: 8px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #f5c35e, #b87b1e);
+  bottom: -6px;
+  width: 20px;
+  height: 12px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fbbf24 0%, var(--amber) 60%, #a86406 100%);
+  border: 1px solid #4d290d;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
-.briefcase-handle::before { left: -9px; }
-.briefcase-handle::after { right: -9px; }
-
-.briefcase-lid-face {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 16px 16px 22px 22px;
-  background: linear-gradient(170deg, #81522b 0%, #5c3618 65%, #46270f 100%);
-  border: 2px solid #2f1808;
-  box-shadow: 0 10px 22px rgba(26, 12, 3, 0.32), inset 0 2px 0 rgba(255, 224, 184, 0.25);
-  backface-visibility: hidden;
-}
+.briefcase-top-handle::before { left: -14px; }
+.briefcase-top-handle::after { right: -14px; }
 
 .briefcase-latches {
   position: absolute;
-  bottom: -10px;
-  left: 0;
-  right: 0;
+  bottom: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(68vw, 620px);
   display: flex;
-  justify-content: space-around;
-  padding: 0 42px;
+  justify-content: space-between;
+  padding: 0 clamp(24px, 6vw, 72px);
+  pointer-events: none;
 }
 
 .briefcase-clasp {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #ffd479 0%, #d49228 60%, #9b6512 100%);
-  border: 1.5px solid #593807;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  position: relative;
+  width: clamp(32px, 5vw, 44px);
+  height: clamp(36px, 5.5vw, 48px);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #fcd34d 0%, var(--amber) 55%, #b46906 100%);
+  border: 2px solid #4d290d;
+  box-shadow:
+    0 8px 18px rgba(15, 7, 1, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.62);
   transform-origin: top center;
-  transition: transform 0.22s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
 }
 
-.briefcase-stage-caption {
-  margin: 0;
-  padding: 6px 14px;
+.briefcase-clasp::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  width: 6px;
+  height: 12px;
   border-radius: 999px;
-  background: rgba(255, 252, 247, 0.85);
-  border: 1px solid rgba(92, 58, 30, 0.2);
-  color: #4d290d;
-  font-size: 0.92rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  background: #371c07;
+  opacity: 0.72;
 }
 
-[data-theme="dark"] .briefcase-stage-caption {
-  background: rgba(54, 30, 14, 0.9);
-  border-color: rgba(232, 197, 148, 0.28);
-  color: #f6e7d4;
-}
-
-/* Open state: clasps pop up, lid swings open 115deg, legal document rises */
 .briefcase-stage.is-unlatched .briefcase-clasp {
-  transform: translateY(-6px) rotateX(45deg);
-}
-
-.briefcase-stage.is-open .briefcase-lid {
-  transform: rotateX(116deg);
-}
-
-.briefcase-stage.is-open .briefcase-paper {
-  transform: translateY(-10px) scale(1.03);
-  opacity: 1;
-}
-
-.briefcase-stage.is-open .briefcase-shadow {
-  transform: scaleX(1.14);
-  opacity: 0.7;
-}
-
-.briefcase-stage.is-fading .briefcase-body {
-  transform: scale(1.12) translateY(-10px);
-  opacity: 0;
-}
-
-.briefcase-stage.is-fading .briefcase-stage-caption {
-  opacity: 0;
-}
-
-/* Closing state: starts open and snaps shut smoothly */
-.briefcase-stage.is-closing .briefcase-lid {
-  transition: transform 0.42s cubic-bezier(0.45, 0, 0.75, 0.75);
+  transform: translateY(-10px) scaleY(0.8) rotateX(38deg);
+  filter: brightness(1.08);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .briefcase-stage,
-  .briefcase-backdrop,
-  .briefcase-body,
-  .briefcase-lid,
-  .briefcase-paper,
+  .briefcase-veil,
+  .briefcase-top-flap,
+  .briefcase-bottom-case,
   .briefcase-clasp {
-    transition-duration: 0.12s !important;
+    transition-duration: 0.14s !important;
   }
 }

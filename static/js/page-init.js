@@ -10,4 +10,9 @@
           ? "cases"
           : "workspace";
   document.documentElement.setAttribute("data-page", page);
+  try {
+    if (window.sessionStorage.getItem("briefcase_intro_seen") !== "1") {
+      document.documentElement.classList.add("briefcase-intro-pending");
+    }
+  } catch {}
 })();
