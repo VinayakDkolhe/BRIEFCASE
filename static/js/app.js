@@ -3003,7 +3003,7 @@ function bindNavigation() {
 
     const navAttr = link.getAttribute("data-nav");
     const href = link.getAttribute("href") || "";
-    if (href === "/demo" || href.startsWith("/api/") || link.hasAttribute("download") || link.target === "_blank") {
+    if (link.hasAttribute("download") || link.target === "_blank") {
       return;
     }
 
@@ -3017,8 +3017,35 @@ function bindNavigation() {
 
     if (page) {
       e.preventDefault();
-      setPage(page, true);
       closeMobileMenu();
+      const currentPage = document.documentElement.getAttribute("data-page") || "workspace";
+      if (page !== currentPage) {
+        playBriefcaseOpen({
+          mode: "switch",
+          onMidpoint: () => setPage(page, true),
+        });
+      } else {
+        setPage(page, true);
+      }
+      return;
+    }
+
+    // Play closing briefcase animation before full navigation away from the SPA
+    if (
+      href &&
+      !href.startsWith("#") &&
+      !href.startsWith("mailto:") &&
+      !href.startsWith("tel:") &&
+      !href.startsWith("javascript:") &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.shiftKey &&
+      !e.altKey
+    ) {
+      e.preventDefault();
+      playBriefcaseClose(() => {
+        window.location.href = link.href;
+      });
     }
   });
 
@@ -3026,7 +3053,15 @@ function bindNavigation() {
   if (brand) {
     brand.addEventListener("click", (e) => {
       e.preventDefault();
-      setPage("workspace", true);
+      const currentPage = document.documentElement.getAttribute("data-page") || "workspace";
+      if (currentPage !== "workspace") {
+        playBriefcaseOpen({
+          mode: "switch",
+          onMidpoint: () => setPage("workspace", true),
+        });
+      } else {
+        setPage("workspace", true);
+      }
     });
   }
 
@@ -3070,6 +3105,7 @@ async function init() {
   bindCases();
   bindGlobalErrors();
   checkDueReminders();
+  initBriefcaseAnimations();
   registerServiceWorker();
 
   selectById("language-select").addEventListener("change", () => changeLanguage());
@@ -4524,6 +4560,142 @@ function registerServiceWorker() {
       console.warn("Service worker registration skipped:", err);
     });
   }
+}
+
+/** @type {number[]} */
+let briefcaseTimers = [];
+
+function clearBriefcaseTimers() {
+  for (const id of briefcaseTimers) {
+    window.clearTimeout(id);
+  }
+  briefcaseTimers = [];
+}
+
+/**
+ * Play the 3D Briefcase unlatch + opening animation.
+ * @param {{ mode?: "first" | "switch", onMidpoint?: () => void }} [opts]
+ */
+function playBriefcaseOpen(opts = {}) {
+  const stage = document.getElementById("briefcase-stage");
+  if (!stage) {
+    if (opts.onMidpoint) opts.onMidpoint();
+    return;
+  }
+
+  const mode = opts.mode || "first";
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  clearBriefcaseTimers();
+
+  const caption = document.getElementById("briefcase-stage-caption");
+  if (caption) {
+    caption.textContent = mode === "switch" ? "Opening section…" : "Opening your BRIEFCASE…";
+  }
+
+  stage.classList.remove("is-unlatched", "is-open", "is-fading", "is-closing");
+  stage.removeAttribute("hidden");
+  void stage.offsetWidth;
+  stage.classList.add("is-active");
+
+  if (reduced) {
+    if (opts.onMidpoint) opts.onMidpoint();
+    stage.classList.add("is-fading");
+    briefcaseTimers.push(
+      window.setTimeout(() => {
+        stage.classList.remove("is-active", "is-fading");
+        stage.setAttribute("hidden", "");
+      }, 150)
+    );
+    return;
+  }
+
+  const unlatchDelay = mode === "switch" ? 50 : 110;
+  const openDelay = mode === "switch" ? 130 : 260;
+  const midDelay = mode === "switch" ? 290 : 580;
+  const fadeDelay = mode === "switch" ? 370 : 760;
+  const doneDelay = mode === "switch" ? 650 : 1120;
+
+  briefcaseTimers.push(
+    window.setTimeout(() => stage.classList.add("is-unlatched"), unlatchDelay),
+    window.setTimeout(() => stage.classList.add("is-open"), openDelay),
+    window.setTimeout(() => {
+      if (opts.onMidpoint) opts.onMidpoint();
+    }, midDelay),
+    window.setTimeout(() => stage.classList.add("is-fading"), fadeDelay),
+    window.setTimeout(() => {
+      stage.classList.remove("is-active", "is-unlatched", "is-open", "is-fading");
+      stage.setAttribute("hidden", "");
+    }, doneDelay)
+  );
+}
+
+/**
+ * Play the 3D Briefcase closing & latching animation when navigating away or closing.
+ * @param {() => void} [onComplete]
+ */
+function playBriefcaseClose(onComplete) {
+  const stage = document.getElementById("briefcase-stage");
+  if (!stage) {
+    if (onComplete) onComplete();
+    return;
+  }
+  clearBriefcaseTimers();
+  const caption = document.getElementById("briefcase-stage-caption");
+  if (caption) caption.textContent = "Closing your BRIEFCASE…";
+
+  stage.classList.remove("is-fading");
+  stage.classList.add("is-active", "is-unlatched", "is-open", "is-closing");
+  stage.removeAttribute("hidden");
+  void stage.offsetWidth;
+
+  briefcaseTimers.push(
+    window.setTimeout(() => {
+      stage.classList.remove("is-open");
+    }, 30),
+    window.setTimeout(() => {
+      stage.classList.remove("is-unlatched");
+    }, 280),
+    window.setTimeout(() => {
+      if (onComplete) onComplete();
+    }, 520)
+  );
+}
+
+function initBriefcaseAnimations() {
+  const stage = document.getElementById("briefcase-stage");
+  if (!stage) return;
+
+  stage.addEventListener("click", () => {
+    clearBriefcaseTimers();
+    stage.classList.remove("is-active", "is-unlatched", "is-open", "is-fading", "is-closing");
+    stage.setAttribute("hidden", "");
+  });
+
+  // First-time site open animation
+  let alreadyOpened = false;
+  try {
+    alreadyOpened = window.sessionStorage.getItem("briefcase_intro_seen") === "1";
+    if (!alreadyOpened) {
+      window.sessionStorage.setItem("briefcase_intro_seen", "1");
+    }
+  } catch {
+    alreadyOpened = false;
+  }
+  if (!alreadyOpened) {
+    playBriefcaseOpen({ mode: "first" });
+  }
+
+  // Visual closing effect when closing the tab/window (no blocking prompt)
+  window.addEventListener("pagehide", () => {
+    playBriefcaseClose();
+  });
+
+  // Re-open smoothly if restored from browser back/forward cache
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      playBriefcaseOpen({ mode: "switch" });
+    }
+  });
 }
 
 if (document.readyState === "loading") {
