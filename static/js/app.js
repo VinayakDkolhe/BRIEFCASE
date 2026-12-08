@@ -55,6 +55,8 @@ const state = {
   aidOptions: null,
   /** @type {string | null} */
   aidState: null,
+  /** @type {any} */
+  legalAidQuery: null,
   recording: {
     /** @type {MediaRecorder | null} */
     recorder: null,
@@ -159,7 +161,25 @@ function el(tag, className, text) {
  * @param {string} text
  */
 function setText(id, text) {
-  byId(id).textContent = text;
+  const node = document.getElementById(id);
+  if (node) node.textContent = text;
+}
+
+/**
+ * Look up a localized UI string with English/default fallback.
+ * @param {string} key
+ * @param {string} [fallback=""]
+ * @returns {string}
+ */
+function uiText(key, fallback = "") {
+  const catalog = /** @type {Record<string, Record<string, string>> | undefined} */ (
+    /** @type {any} */ (window).BRIEFCASE_I18N
+  );
+  if (!catalog) return fallback;
+  const dict = catalog[state.language] || catalog.en;
+  if (dict && dict[key]) return dict[key];
+  if (catalog.en && catalog.en[key]) return catalog.en[key];
+  return fallback;
 }
 
 /**
@@ -406,19 +426,27 @@ function applyBootstrap(data) {
   state.bootstrap = data;
 
   const modeChip = document.getElementById("mode-chip");
+  const modeText = data.mode === "live"
+    ? uiText("modeLive", "Gemini live")
+    : uiText("modeOffline", "Offline demo");
   if (modeChip) {
-    modeChip.textContent = data.mode === "live" ? "Gemini live" : "Offline demo";
+    modeChip.textContent = modeText;
     modeChip.classList.toggle("is-live", data.mode === "live");
     modeChip.removeAttribute("hidden");
   }
   const mobileModeChip = document.getElementById("mobile-mode-chip");
   if (mobileModeChip) {
-    mobileModeChip.textContent = data.mode === "live" ? "Gemini live" : "Offline demo";
+    mobileModeChip.textContent = modeText;
     mobileModeChip.classList.toggle("is-live", data.mode === "live");
     mobileModeChip.removeAttribute("hidden");
   }
 
-  setText("footer-mode", data.mode === "live" ? "Gemini live" : "Offline demo · local rulebook");
+  setText(
+    "footer-mode",
+    data.mode === "live"
+      ? uiText("modeLive", "Gemini live")
+      : uiText("modeOffline", "Offline demo") + " · " + uiText("modeOfflineRulebook", "Offline rulebook")
+  );
   setText("footer-version", "v" + data.version);
   setText("upload-limit", String(data.limits.max_upload_mb));
 
@@ -522,8 +550,8 @@ function updateCharCount() {
   const textarea = textareaById("notice-text");
   const count = textarea.value.length;
   const limit = state.bootstrap ? state.bootstrap.limits.max_text_chars : 50000;
-  const label = count.toLocaleString("en-IN") + " characters";
-  setText("char-count", count > limit ? label + " · over the limit" : label);
+  const label = count.toLocaleString("en-IN") + " " + uiText("charsUnit", "characters");
+  setText("char-count", count > limit ? label + " (!)" : label);
   byId("char-count").style.color = count > limit ? "var(--danger)" : "";
 }
 
@@ -1073,8 +1101,8 @@ async function performAnalysis(requestFactory) {
     stopProcessing();
     show("empty-state", false);
     show("result-root", true);
-    setText("result-panel-note", "Explained just now");
-    document.title = data.notice_type_label_en + " — BRIEFCASE";
+    setText("result-panel-note", uiText("explainedJustNow", "Explained just now"));
+    document.title = data.notice_type_label + " — BRIEFCASE";
     if (window.innerWidth < 980) {
       byId("result-root").scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -1082,7 +1110,10 @@ async function performAnalysis(requestFactory) {
     stopProcessing();
     if (hadResult) show("result-root", true);
     else show("empty-state", true);
-    setText("result-panel-note", hadResult ? "Previous result kept" : "Waiting for a notice");
+    setText(
+      "result-panel-note",
+      hadResult ? uiText("keptPrevNote", "Previous result kept") : uiText("waitingNote", "Waiting for a notice")
+    );
     const apiError = /** @type {ApiError} */ (error);
     showInputError(apiError.message, apiError.hint);
     showToast(apiError.message, "error");
@@ -1147,7 +1178,7 @@ async function analyzeNotice() {
  */
 function renderAnalysis(data) {
   const labels = data.labels || {};
-  setText("result-kicker", data.notice_type_label_en + " · " + displayDate(data.generated_at));
+  setText("result-kicker", (data.notice_type_label || data.notice_type_label_en) + " · " + displayDate(data.generated_at));
   setText("result-type", data.notice_type_label);
   setText("result-statute", data.statute || "");
   setText("confidence-value", Math.round(data.confidence * 100) + "%");
@@ -1156,15 +1187,15 @@ function renderAnalysis(data) {
   const badgeRow = byId("badge-row");
   badgeRow.textContent = "";
   const modeLabels = {
-    live: "Gemini live",
-    hybrid: "Gemini Vision + rulebook",
-    offline: "Offline rulebook",
+    live: uiText("modeLive", "Gemini live"),
+    hybrid: uiText("modeHybrid", "Gemini Vision + rulebook"),
+    offline: uiText("modeOfflineRulebook", "Offline rulebook"),
   };
-  badgeRow.appendChild(makeBadge(modeLabels[data.mode] || "Offline rulebook", data.mode === "offline" ? "is-offline" : "is-live"));
+  badgeRow.appendChild(makeBadge(modeLabels[data.mode] || uiText("modeOfflineRulebook", "Offline rulebook"), data.mode === "offline" ? "is-offline" : "is-live"));
   badgeRow.appendChild(makeBadge(languageName(data.language), ""));
-  if (data.degraded) badgeRow.appendChild(makeBadge("Fallback used", "is-warning"));
-  if (data.source && data.source.kind === "pdf") badgeRow.appendChild(makeBadge("PDF", ""));
-  if (data.source && data.source.kind === "image") badgeRow.appendChild(makeBadge("Photo", ""));
+  if (data.degraded) badgeRow.appendChild(makeBadge(uiText("modeFallback", "Fallback used"), "is-warning"));
+  if (data.source && data.source.kind === "pdf") badgeRow.appendChild(makeBadge(uiText("badgePdf", "PDF"), ""));
+  if (data.source && data.source.kind === "image") badgeRow.appendChild(makeBadge(uiText("badgePhoto", "Photo"), ""));
 
   const warning = byId("result-warning");
   if (data.warning) {
@@ -1210,9 +1241,9 @@ function renderAnalysis(data) {
   resetAudio(data);
   resetTranslation();
 
-  setText("audio-title", "Listen in " + languageName(data.language));
-  setText("audio-note", "Load a spoken explanation from Gemini TTS, or use your device voice.");
-  byId("audio-load").textContent = "Load audio";
+  setText("audio-title", uiText("audioTitlePrefix", "Listen in") + " " + languageName(data.language));
+  setText("audio-note", uiText("audioNoteDefault", "Tap Listen to hear this explanation spoken clearly in your language."));
+  byId("audio-load").textContent = uiText("loadAudioBtn", "Listen (Gemini Voice)");
   byId("audio-load").removeAttribute("disabled");
 
   switchResultTab("breakdown");
@@ -1696,14 +1727,14 @@ function resetTranslation() {
   show("translation-warning", false);
   byId("translation-warning").textContent = "";
   byId("translate-button").removeAttribute("disabled");
-  byId("translate-button").textContent = "Translate the original";
+  byId("translate-button").textContent = uiText("translateOrigBtn", "Translate the original");
 }
 
 async function translateOriginal() {
   if (!state.analysis) return;
   const button = byId("translate-button");
   button.setAttribute("disabled", "");
-  button.textContent = "Translating…";
+  button.textContent = uiText("translatingBtn", "Translating…");
   show("translation-warning", false);
   show("translated-text", false);
   try {
@@ -1736,7 +1767,7 @@ async function translateOriginal() {
     showToast(apiError.message, "error");
   } finally {
     button.removeAttribute("disabled");
-    button.textContent = "Translate the original";
+    button.textContent = uiText("translateOrigBtn", "Translate the original");
   }
 }
 
@@ -1746,8 +1777,8 @@ async function translateOriginal() {
 
 function resetAudio(data) {
   cleanupAudio();
-  setText("audio-note", "Load a spoken explanation from Gemini TTS, or use your device voice.");
-  if (data) setText("audio-title", "Listen in " + languageName(data.language));
+  setText("audio-note", uiText("audioNoteDefault", "Tap Listen to hear this explanation spoken clearly in your language."));
+  if (data) setText("audio-title", uiText("audioTitlePrefix", "Listen in") + " " + languageName(data.language));
 }
 
 function cleanupAudio() {
@@ -2154,7 +2185,7 @@ async function loadLegalAidOptions() {
     select.textContent = "";
     const placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = "Choose a state";
+    placeholder.textContent = uiText("aidChooseState", "Choose a state");
     select.appendChild(placeholder);
     for (const item of data.states || []) {
       const option = document.createElement("option");
@@ -2181,7 +2212,7 @@ function populateDistricts() {
   if (!selectedState || !state.aidOptions) {
     const option = document.createElement("option");
     option.value = "";
-    option.textContent = "Choose a state first";
+    option.textContent = uiText("aidChooseStateFirst", "Choose a state first");
     districtSelect.appendChild(option);
     return;
   }
@@ -2189,7 +2220,7 @@ function populateDistricts() {
   const found = (state.aidOptions.states || []).find((item) => item.name === selectedState);
   const placeholder = document.createElement("option");
   placeholder.value = "";
-  placeholder.textContent = "Choose a district";
+  placeholder.textContent = uiText("aidChooseDistrict", "Choose a district");
   districtSelect.appendChild(placeholder);
   if (found) {
     for (const district of found.districts || []) {
@@ -2201,7 +2232,7 @@ function populateDistricts() {
   }
   const other = document.createElement("option");
   other.value = "__other__";
-  other.textContent = "My district is not listed";
+  other.textContent = uiText("aidDistrictUnlisted", "My district is not listed");
   districtSelect.appendChild(other);
 }
 
@@ -2227,11 +2258,17 @@ async function submitLegalAid(event) {
 
   const button = byId("aid-submit");
   button.setAttribute("disabled", "");
-  const original = button.textContent || "Find free legal help";
-  button.textContent = "Looking up the DLSA…";
+  const original = button.textContent || uiText("aidBtn", "Find free legal help");
+  button.textContent = "…";
   try {
+    state.legalAidQuery = { type: "search", state: stateName, district };
     const data = await api(
-      "/api/legal-aid?state=" + encodeURIComponent(stateName) + "&district=" + encodeURIComponent(district),
+      "/api/legal-aid?state=" +
+        encodeURIComponent(stateName) +
+        "&district=" +
+        encodeURIComponent(district) +
+        "&language=" +
+        encodeURIComponent(state.language),
       { timeout: 30000 }
     );
     renderLegalAid(data);
@@ -2260,8 +2297,8 @@ function showAidError(message) {
  * @param {any} data
  */
 function renderLegalAid(data) {
-  setText("aid-match-label", data.matched ? "Matched in the demo directory" : "Nearest guidance");
-  setText("aid-dlsa-name", data.dlsa_name || "District Legal Services Authority");
+  setText("aid-match-label", uiText("aidResultKicker", "District Legal Services Authority"));
+  setText("aid-dlsa-name", data.dlsa_name || uiText("aidResultKicker", "District Legal Services Authority"));
   setText("aid-address", data.address || "");
   setText("aid-phone", data.phone || data.helpline || "15100");
   setText("aid-hours", data.hours || "");
@@ -2277,7 +2314,7 @@ function renderLegalAid(data) {
   }
 
   const badge = byId("aid-badge");
-  badge.textContent = data.matched ? "Matched" : "Approximate";
+  badge.textContent = data.matched ? uiText("aidBadgeMatched", "Matched") : uiText("aidBadgeApprox", "Approximate");
   badge.classList.toggle("is-approx", !data.matched);
 
   fillPlainList("aid-eligibility", data.eligibility || []);
@@ -2937,6 +2974,30 @@ async function changeLanguage(explicitCode) {
   if (state.guide) {
     await loadGuide();
   }
+
+  if (state.legalAidQuery) {
+    try {
+      const q = state.legalAidQuery;
+      const url =
+        q.type === "nearest"
+          ? "/api/legal-aid/nearest?lat=" +
+            encodeURIComponent(String(q.lat)) +
+            "&lon=" +
+            encodeURIComponent(String(q.lon)) +
+            "&language=" +
+            encodeURIComponent(selected)
+          : "/api/legal-aid?state=" +
+            encodeURIComponent(q.state) +
+            "&district=" +
+            encodeURIComponent(q.district) +
+            "&language=" +
+            encodeURIComponent(selected);
+      const aidData = await api(url, { timeout: 30000 });
+      renderLegalAid(aidData);
+    } catch {
+      /* Preserve existing aid card if refresh fails. */
+    }
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -3531,6 +3592,20 @@ function applyWebsiteLanguage(code) {
     }
   });
 
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+    const key = node.getAttribute("data-i18n-placeholder");
+    if (key && dict[key]) {
+      node.setAttribute("placeholder", dict[key]);
+    }
+  });
+
+  document.querySelectorAll("[data-i18n-prompt]").forEach((node) => {
+    const key = node.getAttribute("data-i18n-prompt");
+    if (key && dict[key]) {
+      /** @type {HTMLElement} */ (node).dataset.askPrompt = dict[key];
+    }
+  });
+
   const botInput = document.getElementById("voice-bot-input");
   if (botInput && dict.botPlaceholder) {
     botInput.setAttribute("placeholder", dict.botPlaceholder);
@@ -3542,6 +3617,22 @@ function applyWebsiteLanguage(code) {
   document.querySelectorAll(".bot-welcome-msg").forEach((welcomeNode) => {
     if (dict.botWelcome) welcomeNode.textContent = dict.botWelcome;
   });
+
+  // Update dynamic status indicators so no old English string persists
+  updateCharCount();
+  if (!state.analysis) {
+    setText("result-panel-note", dict.waitingNote || "Waiting for a notice");
+  }
+  const aidStatePlaceholder = document.querySelector('#aid-state option[value=""]');
+  if (aidStatePlaceholder && dict.aidChooseState) aidStatePlaceholder.textContent = dict.aidChooseState;
+  const aidDistPlaceholder = document.querySelector('#aid-district option[value=""]');
+  if (aidDistPlaceholder) {
+    aidDistPlaceholder.textContent = state.aidState
+      ? dict.aidChooseDistrict || "Choose a district"
+      : dict.aidChooseStateFirst || "Choose a state first";
+  }
+  const aidOtherOpt = document.querySelector('#aid-district option[value="__other__"]');
+  if (aidOtherOpt && dict.aidDistrictUnlisted) aidOtherOpt.textContent = dict.aidDistrictUnlisted;
 }
 
 function bindTextSizeToggle() {
@@ -3821,13 +3912,16 @@ async function handleBotIntent(intent) {
     setPage("legal-aid", true);
     const preset = document.getElementById("aid-pune-preset");
     if (preset) preset.click();
-    const reply = "I have opened Free Legal Aid for you. You can also call the free national helpline 15100.";
+    const reply = uiText(
+      "botReplyAid",
+      "I opened Free Legal Aid for you. Call 15100 anytime for free government legal assistance."
+    );
     addBotBubble("bot", reply);
     botSpeakAnswer(reply);
     return;
   }
   if (intent === "call") {
-    const reply = "The free NALSA Legal Aid helpline number is 15100. You can tap 'Call Helpline 15100' or visit your District Legal Services Authority.";
+    const reply = uiText("botReplyCall", "The free NALSA Legal Aid helpline number is 15100.");
     addBotBubble("bot", reply);
     botSpeakAnswer(reply);
     return;
@@ -3836,7 +3930,10 @@ async function handleBotIntent(intent) {
     setPage("workspace", true);
     setInputMode("upload");
     window.setTimeout(() => byId("workspace").scrollIntoView({ behavior: "smooth", block: "start" }), 120);
-    const reply = "I opened the Photo and PDF upload box for you. Tap the large box to pick a photo of your notice, then press Explain This Notice.";
+    const reply = uiText(
+      "botReplyUpload",
+      "I opened the Photo and PDF upload area for you. Pick your files, then press Explain This Notice."
+    );
     addBotBubble("bot", reply);
     botSpeakAnswer(reply);
     return;
@@ -3844,11 +3941,14 @@ async function handleBotIntent(intent) {
   if (intent === "deadline") {
     if (state.analysis && state.analysis.deadlines && state.analysis.deadlines.length) {
       const d = state.analysis.deadlines[0];
-      const reply = "Your earliest deadline is " + d.date_display + " (" + d.days_remaining + " days left) for: " + d.label + ".";
+      const reply = (d.label || uiText("deadlineHeading", "Deadline")) + ": " + d.date_display + " (" + d.days_remaining + ")";
       addBotBubble("bot", reply);
       botSpeakAnswer(reply);
     } else {
-      const reply = "Please upload or paste your notice first so I can find the exact last date for you. Or click one of the sample buttons at the top to try!";
+      const reply = uiText(
+        "botReplyNeedNotice",
+        "Please upload or paste your legal notice first, or click one of the sample buttons at the top."
+      );
       addBotBubble("bot", reply);
       botSpeakAnswer(reply);
     }
@@ -3861,7 +3961,10 @@ async function handleBotIntent(intent) {
       botSpeakAnswer(reply);
     } else {
       setPage("workspace", true);
-      const reply = "To explain your notice, upload a photo, use your camera, or tap one of the sample buttons on the screen.";
+      const reply = uiText(
+        "botReplyNeedNotice",
+        "Please upload or paste your legal notice first, or click one of the sample buttons at the top."
+      );
       addBotBubble("bot", reply);
       botSpeakAnswer(reply);
     }
@@ -3896,7 +3999,7 @@ async function handleBotUserText(question) {
     ? state.analysis.summary_body
     : "The user has not uploaded a document yet and is asking a general question about Indian legal notices or how to use BRIEFCASE.";
 
-  const thinking = addBotBubble("bot", "Thinking…");
+  const thinking = addBotBubble("bot", uiText("thinkingText", "Thinking…"));
   try {
     const res = await api("/api/ask", {
       method: "POST",
@@ -4317,16 +4420,16 @@ async function runScamCheck(text, language) {
 
     const badgeText =
       res.risk_level === "high_scam_risk"
-        ? "HIGH SCAM RISK"
+        ? uiText("scamBadgeHigh", "HIGH SCAM RISK")
         : res.risk_level === "caution"
-        ? "VERIFY CAREFULLY"
-        : "STANDARD FORMAT";
+        ? uiText("scamBadgeCaution", "VERIFY CAREFULLY")
+        : uiText("scamBadgeLow", "STANDARD FORMAT");
     const headline =
       res.risk_level === "high_scam_risk"
-        ? "Warning: Common Fake-Notice / Scam Signals Found"
+        ? uiText("scamHeadHigh", "Warning: Common Fake-Notice / Scam Signals Found")
         : res.risk_level === "caution"
-        ? "Verify Official Details Before Paying"
-        : "Standard Indian Notice Format";
+        ? uiText("scamHeadCaution", "Verify Official Details Before Paying")
+        : uiText("scamHeadLow", "Standard Indian Notice Format");
 
     setText("scam-badge", badgeText);
     setText("scam-check-headline", headline);
@@ -4431,13 +4534,22 @@ function bindNearestLegalAid() {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
+          state.legalAidQuery = {
+            type: "nearest",
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+          };
           const data = await api(
             "/api/legal-aid/nearest?lat=" +
               encodeURIComponent(String(pos.coords.latitude)) +
               "&lon=" +
-              encodeURIComponent(String(pos.coords.longitude))
+              encodeURIComponent(String(pos.coords.longitude)) +
+              "&language=" +
+              encodeURIComponent(state.language)
           );
           renderLegalAid(data);
+          show("aid-empty", false);
+          show("aid-root", true);
           showToast("Showing nearest DLSA to your location.", "success");
         } catch (err) {
           showToast("Could not look up nearest DLSA.", "error");

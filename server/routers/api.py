@@ -174,16 +174,48 @@ def health() -> HealthResponse:
 # ---------------------------------------------------------------------------
 
 
+def _localize_analysis_response(resp: AnalysisResponse, code: str) -> AnalysisResponse:
+    """Ensure non-English fields on an AnalysisResponse are cleanly translated in live mode."""
+    if code == "en" or not get_settings().gemini_configured:
+        return resp
+    svc = get_gemini_service()
+    items: list[str] = [
+        resp.urgency.label,
+        resp.urgency.explanation,
+        resp.reply.subject,
+        resp.reply.template,
+    ]
+    translated = svc.translate_strings(items, code)
+    new_urgency = resp.urgency.model_copy(
+        update={
+            "label": translated[0] or resp.urgency.label,
+            "explanation": translated[1] or resp.urgency.explanation,
+        }
+    )
+    new_reply = resp.reply.model_copy(
+        update={
+            "subject": translated[2] or resp.reply.subject,
+            "template": translated[3] or resp.reply.template,
+        }
+    )
+    new_warning = resp.warning
+    if new_warning:
+        new_warning = svc.translate_strings([new_warning], code)[0] or new_warning
+    return resp.model_copy(update={"urgency": new_urgency, "reply": new_reply, "warning": new_warning})
+
+
 @router.post("/analyze", response_model=AnalysisResponse)
 def analyze(payload: AnalyzeRequest, request: Request) -> AnalysisResponse:
     settings = get_settings()
     _enforce_rate_limit(request, "analyze", settings.rate_limit_analyze)
-    return analyze_notice(
+    code = _resolve_language(payload.language)
+    res = analyze_notice(
         text=payload.text,
         language=payload.language,
         source_name=payload.source_name,
         source_kind="text",
     )
+    return _localize_analysis_response(res, code)
 
 
 @router.post("/analyze/upload", response_model=AnalysisResponse)
@@ -231,13 +263,14 @@ async def analyze_upload(
 
     if is_image:
         extraction = get_gemini_service().analyze_image(data, content_type, code)
-        return analyze_notice(
+        res = analyze_notice(
             text=extraction.text,
             language=code,
             source_name=display_name,
             source_kind="image",
             warnings=[extraction.warning] if extraction.warning else None,
         )
+        return _localize_analysis_response(res, code)
 
     try:
         parsed = parse_pdf_bytes(data, display_name)
@@ -263,7 +296,7 @@ async def analyze_upload(
             except Exception as ocr_exc:
                 logger.warning("Scanned PDF vision fallback failed: %s", ocr_exc)
             if ocr_pages:
-                return analyze_notice(
+                res = analyze_notice(
                     text="\n\n".join(ocr_pages),
                     language=code,
                     source_name=display_name,
@@ -272,8 +305,9 @@ async def analyze_upload(
                     truncated=page_count > 2,
                     warnings=["Scanned PDF read via Gemini Vision."],
                 )
+                return _localize_analysis_response(res, code)
         raise
-    return analyze_notice(
+    res = analyze_notice(
         text=parsed.text,
         language=code,
         source_name=display_name,
@@ -282,6 +316,7 @@ async def analyze_upload(
         truncated=parsed.truncated,
         warnings=parsed.warnings,
     )
+    return _localize_analysis_response(res, code)
 
 
 @router.post("/analyze/multi-upload", response_model=AnalysisResponse)
@@ -348,7 +383,7 @@ async def analyze_multi_upload(
 
     combined = "\n\n".join(page_texts)
     source_label = f"{names[0]} (+{len(names) - 1} pages)" if len(names) > 1 else names[0]
-    return analyze_notice(
+    res = analyze_notice(
         text=combined,
         language=code,
         source_name=source_label,
@@ -356,6 +391,7 @@ async def analyze_multi_upload(
         pages=len(files),
         warnings=warnings or None,
     )
+    return _localize_analysis_response(res, code)
 
 
 # ---------------------------------------------------------------------------
@@ -468,6 +504,83 @@ async def speech_to_text(
 # ---------------------------------------------------------------------------
 
 
+def _localize_guide_response(res: GuideResponse, code: str) -> GuideResponse:
+    if code == "en" or not get_settings().gemini_configured:
+        return res
+    flat: list[str] = [res.title, res.overview]
+    for step in res.steps:
+        flat.extend([step.title, step.detail])
+    n_steps = len(res.steps)
+    flat.extend(res.documents)
+    n_docs = len(res.documents)
+    for item in res.timeline:
+        flat.extend([item.when, item.action])
+    n_tl = len(res.timeline)
+    flat.extend(res.mistakes)
+    n_mis = len(res.mistakes)
+    flat.extend(res.lawyer_flags)
+    n_flg = len(res.lawyer_flags)
+    flat.extend(res.reply_points)
+
+    tr = get_gemini_service().translate_strings(flat, code)
+    idx = 2
+    new_steps = []
+    for step in res.steps:
+        new_steps.append(step.model_copy(update={"title": tr[idx], "detail": tr[idx + 1]}))
+        idx += 2
+    new_docs = tr[idx : idx + n_docs]
+    idx += n_docs
+    new_tl = []
+    for item in res.timeline:
+        new_tl.append(item.model_copy(update={"when": tr[idx], "action": tr[idx + 1]}))
+        idx += 2
+    new_mis = tr[idx : idx + n_mis]
+    idx += n_mis
+    new_flg = tr[idx : idx + n_flg]
+    idx += n_flg
+    new_rp = tr[idx:]
+    return res.model_copy(
+        update={
+            "title": tr[0],
+            "overview": tr[1],
+            "steps": new_steps,
+            "documents": new_docs,
+            "timeline": new_tl,
+            "mistakes": new_mis,
+            "lawyer_flags": new_flg,
+            "reply_points": new_rp,
+        }
+    )
+
+
+def _localize_legal_aid_response(res: LegalAidResponse, code: str) -> LegalAidResponse:
+    if code == "en" or not get_settings().gemini_configured:
+        return res
+    flat: list[str] = [res.dlsa_name, res.hours, res.note]
+    n_el = len(res.eligibility)
+    flat.extend(res.eligibility)
+    n_doc = len(res.documents)
+    flat.extend(res.documents)
+    flat.extend(res.application_steps)
+    tr = get_gemini_service().translate_strings(flat, code)
+    idx = 3
+    new_el = tr[idx : idx + n_el]
+    idx += n_el
+    new_doc = tr[idx : idx + n_doc]
+    idx += n_doc
+    new_steps = tr[idx:]
+    return res.model_copy(
+        update={
+            "dlsa_name": tr[0],
+            "hours": tr[1],
+            "note": tr[2],
+            "eligibility": new_el,
+            "documents": new_doc,
+            "application_steps": new_steps,
+        }
+    )
+
+
 @router.get("/guide/{notice_type}", response_model=GuideResponse)
 def guide(
     notice_type: str,
@@ -480,7 +593,8 @@ def guide(
             hint="Choose a notice type from the list and try again.",
             status_code=404,
         )
-    return get_guide(notice_type, _resolve_language(language))
+    code = _resolve_language(language)
+    return _localize_guide_response(get_guide(notice_type, code), code)
 
 
 @router.get("/legal-aid/options", response_model=LegalAidOptionsResponse)
@@ -492,29 +606,44 @@ def legal_aid_options() -> LegalAidOptionsResponse:
 def legal_aid(
     state: str = Query(min_length=2, max_length=80),
     district: str = Query(min_length=2, max_length=80),
+    language: str = Query(default="en", max_length=20),
 ) -> LegalAidResponse:
-    return find_legal_aid(state, district)
+    code = _resolve_language(language)
+    return _localize_legal_aid_response(find_legal_aid(state, district), code)
 
 
 @router.get("/legal-aid/nearest", response_model=LegalAidResponse)
 def legal_aid_nearest(
     lat: float = Query(ge=-90.0, le=90.0),
     lon: float = Query(ge=-180.0, le=180.0),
+    language: str = Query(default="en", max_length=20),
 ) -> LegalAidResponse:
-    return find_nearest_legal_aid(lat, lon)
+    code = _resolve_language(language)
+    return _localize_legal_aid_response(find_nearest_legal_aid(lat, lon), code)
 
 
 @router.post("/scam-check", response_model=ScamCheckResponse)
 def scam_check(payload: ScamCheckRequest, request: Request) -> ScamCheckResponse:
     settings = get_settings()
     _enforce_rate_limit(request, "analyze", settings.rate_limit_analyze)
-    res = check_notice_authenticity(payload.text, payload.language)
+    code = _resolve_language(payload.language)
+    res = check_notice_authenticity(payload.text, code)
+    summary = res.summary
+    signals = list(res.signals)
+    steps = list(res.verification_steps)
+    if code != "en" and settings.gemini_configured:
+        flat = [summary] + signals + steps
+        tr = get_gemini_service().translate_strings(flat, code)
+        summary = tr[0]
+        n_sig = len(signals)
+        signals = tr[1 : 1 + n_sig]
+        steps = tr[1 + n_sig :]
     return ScamCheckResponse(
         risk_level=cast(Any, res.risk_level),
         score=res.score,
-        signals=res.signals,
-        verification_steps=res.verification_steps,
-        summary=res.summary,
+        signals=signals,
+        verification_steps=steps,
+        summary=summary,
         provider=res.provider,
         is_mock=res.is_mock,
     )

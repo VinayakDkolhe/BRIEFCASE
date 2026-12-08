@@ -339,6 +339,7 @@ class GeminiService:
         self._cooldown_seconds = 300.0
         self._translate_cache: OrderedDict[tuple[str, str, str], tuple[float, TranslationResult]] = OrderedDict()
         self._tts_cache: OrderedDict[tuple[str, str, str, float], tuple[float, SpeechResult]] = OrderedDict()
+        self._batch_cache: OrderedDict[tuple[tuple[str, ...], str], tuple[float, list[str]]] = OrderedDict()
         self._cache_ttl = 3600.0
         self._cache_max = 128
 
@@ -438,6 +439,54 @@ class GeminiService:
                 degraded=True,
                 reason="Gemini translation could not be reached",
             )
+
+    def translate_strings(
+        self,
+        items: list[str],
+        target_language: str,
+    ) -> list[str]:
+        """Batch-translate short UI/guide/legal-aid strings into target_language with 1h LRU cache."""
+        target = normalize_language(target_language)
+        if not items or target == "en":
+            return list(items)
+
+        cleaned = [str(item or "") for item in items]
+        key = (tuple(cleaned), target)
+        cached = self._cache_get(self._batch_cache, key, self._cache_ttl)
+        if cached is not None:
+            return list(cached)
+
+        client = self._client_or_none()
+        if client is None:
+            return list(items)
+
+        lang_name = LANGUAGE_NAMES.get(target, "English")
+        try:
+            import json as _json
+
+            prompt = (
+                f"Translate every string in this JSON array into strictly natural, clear {lang_name} ({target}) script ONLY.\n"
+                "Rules:\n"
+                "- Do NOT mix English sentences unless an official proper noun, URL, helpline '15100'/'1930', or INR amount requires it.\n"
+                "- Preserve numbers, dates, URLs, and [bracketed] placeholders accurately.\n"
+                "- Return ONLY a valid JSON array of the EXACT same length and order as the input array.\n\n"
+                + _json.dumps(cleaned, ensure_ascii=False)
+            )
+            interaction = self._create(
+                client,
+                model=self.settings.gemini_model,
+                input=prompt,
+            )
+            raw = (interaction.output_text or "").strip()
+            raw = re.sub(r"^```(?:json)?|```$", "", raw, flags=re.MULTILINE).strip()
+            parsed = _json.loads(raw)
+            if isinstance(parsed, list) and len(parsed) == len(cleaned):
+                translated = [str(val).strip() or cleaned[idx] for idx, val in enumerate(parsed)]
+                self._cache_set(self._batch_cache, key, translated)
+                return list(translated)
+        except Exception as exc:
+            logger.warning("Batch string translation failed for %s: %s", target, exc)
+        return list(items)
 
     def text_to_speech(
         self,
@@ -711,7 +760,7 @@ class GeminiService:
         try:
             prompt = (
                 f"You are BRIEFCASE, a calm Indian civic and legal-awareness assistant. "
-                f"Answer the citizen's question in plain, everyday {lang_name}.\n"
+                f"Write your ENTIRE answer and all bullet points strictly in natural {lang_name} ({target}) script ONLY (no English sentences unless quoting a section number).\n"
                 "Rules:\n"
                 "- Base your answer strictly on the notice text and summary below.\n"
                 "- Do not invent statutes, court dates, or amounts that are not in the notice.\n"
@@ -953,7 +1002,8 @@ class GeminiService:
 
         try:
             prompt = (
-                f"You are BRIEFCASE, helping an Indian citizen (profile: {user_profile}) deal with a {notice_type} legal notice in {lang_name}.\n"
+                f"You are BRIEFCASE, helping an Indian citizen (profile: {user_profile}) deal with a {notice_type} legal notice.\n"
+                f"Write EVERY JSON value strictly in natural {lang_name} ({target}) script ONLY (no English mix-up).\n"
                 "Return valid JSON ONLY with exact keys: "
                 '{"first_step": string, "action_plan": [string, ...], "avoid_list": [string, ...], "documents_needed": [string, ...]}.\n'
                 "Keep sentences short, calm, respectful, and easy for an elderly person to follow. "

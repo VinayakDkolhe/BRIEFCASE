@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="BRIEFCASE — Senior-friendly, multilingual AI legal & civic notice decoder for Pune and India, powered by Google Gemini, Cloud Vision, and Cloud Run.">
   <meta name="theme-color" content="#E3DCD2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#4D290D" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#2A221C" media="(prefers-color-scheme: dark)">
   <title>BRIEFCASE — Understand any legal notice</title>
   <script src="/static/js/theme-init.js"></script>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/styles.css?v=16">
+  <link rel="stylesheet" href="/static/css/styles.css?v=17">
   <script src="/static/js/page-init.js?v=3"></script>
-  <script src="/static/js/i18n.js?v=2" defer></script>
-  <script src="/static/js/app.js?v=16" defer></script>
+  <script src="/static/js/i18n.js?v=3" defer></script>
+  <script src="/static/js/app.js?v=17" defer></script>
 </head>
 <body>
   <!-- Full-Screen Theme-Matched Briefcase Transition Overlay -->
@@ -77,7 +77,7 @@
 
       <button class="hamburger-btn" id="hamburger-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-nav-drawer">
         <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="hamburger-label">Menu</span>
+        <span class="hamburger-label" data-i18n="menuLabel">Menu</span>
       </button>
     </div>
   </header>
@@ -100,12 +100,12 @@
     </nav>
     <div class="mobile-nav-controls">
       <label class="mobile-control-row">
-        <span>Language</span>
+        <span data-i18n="languageLabel">Language</span>
         <select id="mobile-language-select" class="header-lang-select" aria-label="Mobile language selector"></select>
       </label>
       <div class="mobile-control-buttons">
         <button class="button ghost small" id="mobile-text-size" type="button" data-i18n="textSizeLabel">Text A+</button>
-        <button class="button ghost small" id="mobile-theme-btn" type="button">Dark / Light</button>
+        <button class="button ghost small" id="mobile-theme-btn" type="button" data-i18n="darkLightLabel">Dark / Light</button>
         <button class="button primary small" id="mobile-account-btn" type="button" data-i18n="signIn">Sign in</button>
       </div>
       <span class="mode-chip mobile-mode-chip" id="mobile-mode-chip" hidden>Offline demo</span>
@@ -123,10 +123,10 @@
         <div class="workspace-quick-bar">
           <span class="quick-label" data-i18n="quickTryTitle">TRY A SAMPLE NOTICE IN ONE CLICK</span>
           <div class="quick-chip-row" id="quick-scenarios">
-            <button type="button" class="quick-chip" data-sample-index="0">Cheque Bounce (₹1.85L)</button>
-            <button type="button" class="quick-chip" data-sample-index="1">Shop Rent &amp; Eviction</button>
-            <button type="button" class="quick-chip" data-sample-index="2">Loan Recovery</button>
-            <button type="button" class="quick-chip" data-sample-index="3">Consumer Dispute</button>
+            <button type="button" class="quick-chip" data-sample-index="0" data-i18n="sampleChip0">Cheque Bounce (₹1.85L)</button>
+            <button type="button" class="quick-chip" data-sample-index="1" data-i18n="sampleChip1">Shop Rent &amp; Eviction</button>
+            <button type="button" class="quick-chip" data-sample-index="2" data-i18n="sampleChip2">Loan Recovery</button>
+            <button type="button" class="quick-chip" data-sample-index="3" data-i18n="sampleChip3">Consumer Dispute</button>
           </div>
           <p class="section-note" data-i18n="workspaceNote">Private &amp; simple. Nothing is saved unless you sign in.</p>
           <div class="guided-toggle-row">
@@ -137,9 +137,9 @@
 
       <div class="guided-step-bar" id="guided-step-bar" hidden>
         <div class="guided-steps" role="list">
-          <button type="button" class="guided-step-pill is-active" data-guided-step="1">1. Language</button>
-          <button type="button" class="guided-step-pill" data-guided-step="2">2. Notice</button>
-          <button type="button" class="guided-step-pill" data-guided-step="3">3. Answer</button>
+          <button type="button" class="guided-step-pill is-active" data-guided-step="1" data-i18n="guidedStep1">1. Language</button>
+          <button type="button" class="guided-step-pill" data-guided-step="2" data-i18n="guidedStep2">2. Notice</button>
+          <button type="button" class="guided-step-pill" data-guided-step="3" data-i18n="guidedStep3">3. Answer</button>
         </div>
         <div class="guided-nav-actions">
           <button type="button" class="button ghost small" id="guided-prev-btn" data-i18n="guidedPrev">Back</button>
@@ -162,7 +162,7 @@
         <section class="panel input-panel" aria-labelledby="input-title">
           <div class="panel-head">
             <h3 id="input-title" data-i18n="inputTitle">1. Give us the notice</h3>
-            <span class="panel-note">Camera · Photo · PDF · Voice</span>
+            <span class="panel-note" data-i18n="inputPanelNote">Camera · Photo · PDF · Voice</span>
           </div>
 
           <div class="language-field">
@@ -187,18 +187,18 @@
 
           <div class="tab-panel" id="tab-text" role="tabpanel">
             <label class="sr-only" for="notice-text">Paste the notice text</label>
-            <textarea id="notice-text" rows="8" spellcheck="true" placeholder="Paste the full notice here — or click a sample button above. Include the date, sender, amount, and demand paragraph."></textarea>
+            <textarea id="notice-text" rows="8" spellcheck="true" data-i18n-placeholder="noticePlaceholder" placeholder="Paste the full notice here — or click a sample button above. Include the date, sender, amount, and demand paragraph."></textarea>
             <div class="textarea-meta">
               <span id="char-count">0 characters</span>
-              <button type="button" class="text-button" id="clear-text">Clear text</button>
+              <button type="button" class="text-button" id="clear-text" data-i18n="clearTextBtn">Clear text</button>
             </div>
           </div>
 
           <div class="tab-panel" id="tab-upload" role="tabpanel" hidden>
             <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose or drop a PDF or up to 5 photos of the notice">
-              <strong>Drop a photo or PDF of the notice</strong>
+              <strong data-i18n="dropTitle">Drop a photo or PDF of the notice</strong>
               <span data-i18n="multiPageHint">Upload 1 PDF or 1–5 photos (pages stitched together)</span>
-              <span class="dropzone-hint">JPEG, PNG, WEBP, HEIC, or PDF · up to <span id="upload-limit">10</span> MB</span>
+              <span class="dropzone-hint"><span data-i18n="dropHint">JPEG, PNG, WEBP, HEIC, or PDF · up to 10 MB</span><span id="upload-limit" hidden>10</span></span>
               <input type="file" id="pdf-input" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" hidden>
             </div>
 
@@ -209,8 +209,8 @@
                   <span id="file-size" class="field-hint"></span>
                 </div>
                 <div class="file-preview-actions">
-                  <button type="button" class="button tiny" id="vision-inspect-btn" hidden>Inspect OCR Boxes</button>
-                  <button type="button" class="text-button" id="remove-file">Remove</button>
+                  <button type="button" class="button tiny" id="vision-inspect-btn" hidden data-i18n="inspectOcrBtn">Inspect OCR Boxes</button>
+                  <button type="button" class="text-button" id="remove-file" data-i18n="removeBtn">Remove</button>
                 </div>
               </div>
               <div class="multi-photo-strip" id="multi-photo-strip" hidden></div>
@@ -227,12 +227,12 @@
                 <iframe id="pdf-frame" title="Preview of the selected PDF"></iframe>
               </div>
               <div class="pdf-controls" role="group" aria-label="PDF preview controls">
-                <button type="button" class="button tiny" data-pdf-zoom="page-width">Fit width</button>
+                <button type="button" class="button tiny" data-pdf-zoom="page-width" data-i18n="fitWidthBtn">Fit width</button>
                 <button type="button" class="button tiny" data-pdf-zoom="100">100%</button>
-                <a class="button tiny" id="pdf-open" href="#" target="_blank" rel="noopener">Open in new tab</a>
+                <a class="button tiny" id="pdf-open" href="#" target="_blank" rel="noopener" data-i18n="openNewTabBtn">Open in new tab</a>
               </div>
             </div>
-            <p class="field-hint">Gemini Vision reads English, Marathi, Hindi, and regional scripts; Cloud Vision highlights document blocks.</p>
+            <p class="field-hint" data-i18n="uploadTechHint">Gemini Vision reads English, Marathi, Hindi, and regional scripts; Cloud Vision highlights document blocks.</p>
           </div>
 
           <div class="tab-panel" id="tab-camera" role="tabpanel" hidden>
@@ -241,16 +241,16 @@
                 <video id="camera-video" autoplay playsinline muted hidden></video>
                 <canvas id="camera-canvas" hidden></canvas>
                 <div class="camera-placeholder" id="camera-placeholder">
-                  <strong>Scan paper notice with camera</strong>
-                  <p class="field-hint">Point your camera at a printed notice. Tap Capture &amp; preview when steady.</p>
+                  <strong data-i18n="cameraTitle">Scan paper notice with camera</strong>
+                  <p class="field-hint" data-i18n="cameraSub">Point your camera at a printed notice. Tap Capture &amp; preview when steady.</p>
                 </div>
               </div>
               <div class="camera-controls">
-                <button type="button" class="button ghost small" id="camera-start">Start camera</button>
-                <button type="button" class="button primary small" id="camera-capture" disabled>Capture &amp; preview</button>
-                <button type="button" class="button ghost small" id="camera-stop" hidden>Stop camera</button>
+                <button type="button" class="button ghost small" id="camera-start" data-i18n="cameraStartBtn">Start camera</button>
+                <button type="button" class="button primary small" id="camera-capture" disabled data-i18n="cameraCaptureBtn">Capture &amp; preview</button>
+                <button type="button" class="button ghost small" id="camera-stop" hidden data-i18n="cameraStopBtn">Stop camera</button>
               </div>
-              <p class="field-hint" id="camera-status">Your camera stays private in your browser until you tap Capture.</p>
+              <p class="field-hint" id="camera-status" data-i18n="cameraPrivacyHint">Your camera stays private in your browser until you tap Capture.</p>
             </div>
           </div>
 
@@ -258,20 +258,20 @@
             <div class="dictate-box">
               <button type="button" class="record-button" id="record-button" aria-pressed="false">
                 <span class="record-dot" aria-hidden="true"></span>
-                <span id="record-label">Start recording</span>
+                <span id="record-label" data-i18n="recordStartBtn">Start recording</span>
               </button>
               <p class="record-timer" id="record-timer">00:00</p>
-              <p class="field-hint" id="record-hint">Read the notice aloud or explain your situation. Powered by Gemini Transcribe.</p>
+              <p class="field-hint" id="record-hint" data-i18n="recordHint">Read the notice aloud or explain your situation. Powered by Gemini Transcribe.</p>
               <div class="record-actions" id="record-actions" hidden>
-                <button type="button" class="button tiny" id="record-stop">Stop</button>
-                <button type="button" class="button tiny" id="record-discard">Discard</button>
+                <button type="button" class="button tiny" id="record-stop" data-i18n="recordStopBtn">Stop</button>
+                <button type="button" class="button tiny" id="record-discard" data-i18n="recordDiscardBtn">Discard</button>
               </div>
               <audio id="record-playback" controls hidden></audio>
-              <button type="button" class="button ghost" id="use-transcript" hidden>Use this transcript</button>
+              <button type="button" class="button ghost" id="use-transcript" hidden data-i18n="useTranscriptBtn">Use this transcript</button>
             </div>
-            <p class="field-hint">Or upload an audio clip:</p>
+            <p class="field-hint" data-i18n="orUploadAudio">Or upload an audio clip:</p>
             <label class="file-inline">
-              <span>Audio file</span>
+              <span data-i18n="audioFileLabel">Audio file</span>
               <input type="file" id="audio-input" accept="audio/*">
             </label>
           </div>
@@ -282,11 +282,11 @@
             </button>
           </div>
           <p class="sample-downloads">
-            <span>Sample files:</span>
-            <a href="/static/samples/cheque-bounce-notice.png" download>Cheque bounce (photo)</a>
-            <a href="/static/samples/rent-eviction-notice.png" download>Rent eviction (photo)</a>
-            <a href="/static/samples/cheque-bounce-notice.pdf" download>Cheque bounce (PDF)</a>
-            <a href="/static/samples/rent-eviction-notice.pdf" download>Rent eviction (PDF)</a>
+            <span data-i18n="sampleFilesLabel">Sample files:</span>
+            <a href="/static/samples/cheque-bounce-notice.png" download data-i18n="sampleDlChequeImg">Cheque bounce (photo)</a>
+            <a href="/static/samples/rent-eviction-notice.png" download data-i18n="sampleDlRentImg">Rent eviction (photo)</a>
+            <a href="/static/samples/cheque-bounce-notice.pdf" download data-i18n="sampleDlChequePdf">Cheque bounce (PDF)</a>
+            <a href="/static/samples/rent-eviction-notice.pdf" download data-i18n="sampleDlRentPdf">Rent eviction (PDF)</a>
           </p>
           <div class="inline-alert" id="input-error" role="alert" hidden></div>
         </section>
@@ -294,7 +294,7 @@
         <section class="panel result-panel" aria-labelledby="result-title" aria-live="polite">
           <div class="panel-head result-panel-head">
             <h3 id="result-title" data-i18n="resultTitle">2. Plain-language answer</h3>
-            <span class="panel-note" id="result-panel-note">Waiting for a notice</span>
+            <span class="panel-note" id="result-panel-note" data-i18n="waitingNote">Waiting for a notice</span>
           </div>
 
           <div class="processing" id="processing" hidden aria-live="polite">
@@ -305,26 +305,26 @@
                 <span class="mb-lid"><span class="mb-handle"></span><span class="mb-clasps"></span></span>
               </span>
             </div>
-            <p class="processing-title">Reading your notice carefully…</p>
+            <p class="processing-title" data-i18n="processingTitle">Reading your notice carefully…</p>
             <ol class="processing-stages" id="processing-stages">
-              <li data-stage="parse"><span class="stage-mark" aria-hidden="true"></span><div><strong>Reading document &amp; clauses</strong><p>Finding sender, dates, money amount, and legal sections.</p></div></li>
-              <li data-stage="distil"><span class="stage-mark" aria-hidden="true"></span><div><strong>Flagging deadlines &amp; risks</strong><p>Counting days remaining and risks of delay.</p></div></li>
-              <li data-stage="translate"><span class="stage-mark" aria-hidden="true"></span><div><strong>Preparing your language plan</strong><p>Creating simple summary, checklist, audio, and reply draft.</p></div></li>
+              <li data-stage="parse"><span class="stage-mark" aria-hidden="true"></span><div><strong data-i18n="stage1Title">Reading document &amp; clauses</strong><p data-i18n="stage1Sub">Finding sender, dates, money amount, and legal sections.</p></div></li>
+              <li data-stage="distil"><span class="stage-mark" aria-hidden="true"></span><div><strong data-i18n="stage2Title">Flagging deadlines &amp; risks</strong><p data-i18n="stage2Sub">Counting days remaining and risks of delay.</p></div></li>
+              <li data-stage="translate"><span class="stage-mark" aria-hidden="true"></span><div><strong data-i18n="stage3Title">Preparing your language plan</strong><p data-i18n="stage3Sub">Creating simple summary, checklist, audio, and reply draft.</p></div></li>
             </ol>
           </div>
 
           <div class="empty-state" id="empty-state">
             <div class="empty-state-intro">
               <div class="empty-seal" aria-hidden="true">§</div>
-              <p class="empty-kicker">Ready to help</p>
+              <p class="empty-kicker" data-i18n="emptyKicker">Ready to help</p>
               <h4 data-i18n="emptyTitle">Upload or speak your notice on the left</h4>
               <p class="empty-copy" data-i18n="emptyCopy">We will show you what it means in simple words, the exact last date to reply, a step-by-step checklist, and read it aloud for you.</p>
             </div>
             <div class="empty-feature-grid">
-              <div class="empty-feature"><strong>Big, clear words</strong><span>No confusing legal jargon</span></div>
-              <div class="empty-feature"><strong>Exact deadline alerts</strong><span>Save to Google Calendar in 1 tap</span></div>
-              <div class="empty-feature"><strong>Reads aloud for you</strong><span>Gemini Voice in 7 Indian languages</span></div>
-              <div class="empty-feature"><strong>Voice Helper Chatbot</strong><span>Tap the mic button anytime for help</span></div>
+              <div class="empty-feature"><strong data-i18n="feat1Title">Big, clear words</strong><span data-i18n="feat1Sub">No confusing legal jargon</span></div>
+              <div class="empty-feature"><strong data-i18n="feat2Title">Exact deadline alerts</strong><span data-i18n="feat2Sub">Save to Google Calendar in 1 tap</span></div>
+              <div class="empty-feature"><strong data-i18n="feat3Title">Reads aloud for you</strong><span data-i18n="feat3Sub">Gemini Voice in 7 Indian languages</span></div>
+              <div class="empty-feature"><strong data-i18n="feat4Title">Voice Helper Chatbot</strong><span data-i18n="feat4Sub">Tap the mic button anytime for help</span></div>
             </div>
           </div>
 
@@ -338,20 +338,11 @@
               <div class="result-header-side">
                 <div class="confidence" id="confidence-badge">
                   <span class="confidence-ring" id="confidence-ring" aria-hidden="true"></span>
-                  <span><strong id="confidence-value">—</strong><small>match confidence</small></span>
+                  <span><strong id="confidence-value">—</strong><small data-i18n="confidenceSmall">match confidence</small></span>
                 </div>
                 <div class="badge-row" id="badge-row"></div>
               </div>
             </header>
-
-  <!-- Compact animated Briefcase loader pill shown automatically whenever data is loading -->
-  <div class="mini-briefcase-loader" id="mini-briefcase-loader" aria-hidden="true" hidden>
-    <span class="mini-briefcase-anim is-sm" aria-hidden="true">
-      <span class="mb-paper"></span>
-      <span class="mb-body"></span>
-      <span class="mb-lid"><span class="mb-handle"></span><span class="mb-clasps"></span></span>
-    </span>
-  </div>
 
             <div class="result-warning" id="result-warning" hidden></div>
 
@@ -359,7 +350,7 @@
               <div class="card-heading">
                 <div>
                   <p class="card-kicker" data-i18n="scamTitle">Authenticity &amp; Scam Check</p>
-                  <h5 id="scam-check-headline">Checking notice signals…</h5>
+                  <h5 id="scam-check-headline" data-i18n="scamChecking">Checking notice signals…</h5>
                 </div>
                 <span class="scam-badge" id="scam-badge">Verify</span>
               </div>
@@ -372,20 +363,20 @@
               <div class="card-heading">
                 <div>
                   <p class="card-kicker"><span id="audio-label">Listen to this explanation</span></p>
-                  <h5 id="audio-title">Audio in your language</h5>
+                  <h5 id="audio-title" data-i18n="audioTitleDefault">Audio in your language</h5>
                 </div>
                 <div class="audio-head-actions">
                   <select id="tts-voice-select" aria-label="Select Gemini voice">
-                    <option value="Kore">Voice: Kore</option>
-                    <option value="Aoede">Voice: Aoede</option>
-                    <option value="Puck">Voice: Puck</option>
-                    <option value="Charon">Voice: Charon</option>
+                    <option value="Kore">Kore</option>
+                    <option value="Aoede">Aoede</option>
+                    <option value="Puck">Puck</option>
+                    <option value="Charon">Charon</option>
                   </select>
                   <button type="button" class="button primary small" id="audio-load" data-i18n="loadAudioBtn">Listen (Gemini Voice)</button>
                 </div>
               </div>
               <div class="audio-player" id="audio-player" hidden>
-                <button type="button" class="play-button" id="audio-play" aria-label="Play audio">Play</button>
+                <button type="button" class="play-button" id="audio-play" aria-label="Play audio" data-i18n="playAudioBtn">Play</button>
                 <div class="wave-wrap">
                   <canvas id="waveform" width="720" height="64" aria-hidden="true"></canvas>
                   <div class="wave-progress" id="wave-progress"></div>
@@ -400,7 +391,7 @@
                 </div>
                 <button type="button" class="button ghost small" id="device-voice" data-i18n="deviceVoiceBtn">Use phone/computer voice</button>
               </div>
-              <p class="field-hint" id="audio-note">Tap Listen to hear this explanation spoken clearly in your language.</p>
+              <p class="field-hint" id="audio-note" data-i18n="audioNoteDefault">Tap Listen to hear this explanation spoken clearly in your language.</p>
             </section>
 
             <div class="result-tabs" role="tablist" aria-label="Analysis views">
@@ -419,7 +410,7 @@
                     <div class="card-kicker"><span id="summary-label">What This Notice Means</span></div>
                     <h5 id="summary-title">Summary</h5>
                   </div>
-                  <button type="button" class="button ghost tiny" id="summary-fullscreen-btn">Expand Full Screen</button>
+                  <button type="button" class="button ghost tiny" id="summary-fullscreen-btn" data-i18n="expandFullBtn">Expand Full Screen</button>
                 </div>
                 <p class="summary-body" id="summary-body"></p>
                 <div class="summary-actions">
@@ -436,20 +427,20 @@
                 <div class="card-heading">
                   <div>
                     <p class="card-kicker"><span id="deadline-label">Critical Deadlines</span></p>
-                    <h5 id="deadline-title">Dates you must not miss</h5>
+                    <h5 id="deadline-title" data-i18n="deadlineHeading">Dates you must not miss</h5>
                   </div>
-                  <p class="card-note">India Standard Time · save to Google Calendar</p>
+                  <p class="card-note" data-i18n="deadlineNote">India Standard Time · save to Google Calendar</p>
                 </div>
                 <div class="deadline-grid" id="deadline-grid"></div>
 
                 <div class="smart-reminder-box" id="smart-reminder-box">
                   <div>
                     <strong data-i18n="reminderHeading">🔔 Smart Personal Deadline Reminder</strong>
-                    <p class="field-hint" id="smart-reminder-status">Set a personal browser &amp; voice reminder (7 days, 3 days, 1 day &amp; due date).</p>
+                    <p class="field-hint" id="smart-reminder-status" data-i18n="reminderSub">Set a personal browser &amp; voice reminder (7 days, 3 days, 1 day &amp; due date).</p>
                   </div>
                   <div class="summary-actions">
-                    <button type="button" class="button primary small" id="enable-smart-reminder">Set Smart Reminder</button>
-                    <button type="button" class="button ghost small" id="test-smart-reminder">Test Alert</button>
+                    <button type="button" class="button primary small" id="enable-smart-reminder" data-i18n="setReminderBtn">Set Smart Reminder</button>
+                    <button type="button" class="button ghost small" id="test-smart-reminder" data-i18n="testAlertBtn">Test Alert</button>
                   </div>
                   <div class="saved-reminders-list" id="saved-reminders-list"></div>
                 </div>
@@ -478,9 +469,9 @@
                     <p class="card-kicker" data-i18n="persKicker">Personalised Action Plan</p>
                     <h5 id="personalized-title" data-i18n="persHeading">How to deal with this notice properly</h5>
                   </div>
-                  <button type="button" class="button ghost small" id="personalized-speak" hidden>Read plan aloud</button>
+                  <button type="button" class="button ghost small" id="personalized-speak" hidden data-i18n="persSpeakBtn">Read plan aloud</button>
                 </div>
-                <p class="field-hint">Choose who you are and add any detail (e.g., already paid part of the amount, or pensioner). BRIEFCASE builds a tailored step-by-step plan.</p>
+                <p class="field-hint" data-i18n="persSub">Choose who you are and add any detail (e.g., already paid part of the amount, or pensioner). BRIEFCASE builds a tailored step-by-step plan.</p>
                 <div class="personalized-controls">
                   <select id="personalized-profile" aria-label="Your profile">
                     <option value="senior_citizen" data-i18n="profSenior">Senior Citizen</option>
@@ -489,7 +480,7 @@
                     <option value="gig_worker" data-i18n="profGig">Gig / Platform Worker</option>
                     <option value="salaried" data-i18n="profSalaried">Salaried / General</option>
                   </select>
-                  <input type="text" id="personalized-situation" maxlength="400" placeholder="Optional: e.g., Already paid ₹50,000 or need extra time">
+                  <input type="text" id="personalized-situation" maxlength="400" data-i18n-placeholder="persPlaceholder" placeholder="Optional: e.g., Already paid ₹50,000 or need extra time">
                   <button type="button" class="button primary small" id="personalized-generate" data-i18n="persBtn">Personalise Guide >></button>
                 </div>
                 <p class="field-hint" id="personalized-status"></p>
@@ -517,11 +508,11 @@
                 <div class="card-heading">
                   <div>
                     <p class="card-kicker"><span id="steps-label">Immediate Next Steps</span></p>
-                    <h5 id="steps-title">Your document &amp; action checklist</h5>
+                    <h5 id="steps-title" data-i18n="stepsHeading">Your document &amp; action checklist</h5>
                   </div>
                   <div class="steps-actions">
-                    <button type="button" class="button tiny" id="print-button">Print</button>
-                    <button type="button" class="button tiny" id="share-button">Share</button>
+                    <button type="button" class="button tiny" id="print-button" data-i18n="printBtn">Print</button>
+                    <button type="button" class="button tiny" id="share-button" data-i18n="shareBtn">Share</button>
                   </div>
                 </div>
                 <div class="progress-track" aria-hidden="true"><span class="progress-fill" id="steps-progress-bar"></span></div>
@@ -535,15 +526,15 @@
                 <div class="card-heading">
                   <div>
                     <p class="card-kicker" data-i18n="tabWritten">Written Explanation</p>
-                    <h5 id="written-only-title">Plain-Language Explanation</h5>
+                    <h5 id="written-only-title" data-i18n="writtenOnlyDefaultTitle">Plain-Language Explanation</h5>
                   </div>
                   <div class="summary-actions">
-                    <button type="button" class="button primary small" id="written-fullscreen-btn">Cover Whole Screen</button>
-                    <button type="button" class="button ghost small" id="written-exit-fullscreen" hidden>Exit Full Screen (Esc)</button>
+                    <button type="button" class="button primary small" id="written-fullscreen-btn" data-i18n="coverFullScreenBtn">Cover Whole Screen</button>
+                    <button type="button" class="button ghost small" id="written-exit-fullscreen" hidden data-i18n="exitFullScreenBtn">Exit Full Screen (Esc)</button>
                   </div>
                 </div>
                 <details class="written-collapsible" id="written-collapsible" open>
-                  <summary class="written-collapse-toggle">Show / Collapse Written Explanation</summary>
+                  <summary class="written-collapse-toggle" data-i18n="collapseWrittenBtn">Show / Collapse Written Explanation</summary>
                   <p class="written-only-body" id="written-only-body"></p>
                 </details>
               </section>
@@ -553,28 +544,28 @@
               <section class="card ask-card">
                 <div class="card-heading">
                   <div>
-                    <p class="card-kicker">Gemini Interactions &amp; Live Voice Companion</p>
-                    <h5>Ask BRIEFCASE about this notice</h5>
+                    <p class="card-kicker" data-i18n="askKicker">Gemini Interactions &amp; Live Voice Companion</p>
+                    <h5 data-i18n="askHeading">Ask BRIEFCASE about this notice</h5>
                   </div>
-                  <button type="button" class="button ghost small" id="live-connect-btn">Start Live Session</button>
+                  <button type="button" class="button ghost small" id="live-connect-btn" data-i18n="liveSessionBtn">Start Live Session</button>
                 </div>
-                <p class="field-hint" id="live-status-note">Type or use the Voice Helper button below to ask questions out loud.</p>
+                <p class="field-hint" id="live-status-note" data-i18n="liveStatusDefault">Type or use the Voice Helper button below to ask questions out loud.</p>
 
                 <div class="ask-chips" id="ask-chips">
-                  <button type="button" class="quick-chip" data-ask-prompt="What happens if I miss the deadline on this notice?">What happens if I miss the deadline?</button>
-                  <button type="button" class="quick-chip" data-ask-prompt="What documents should I collect before talking to a lawyer?">Which documents should I collect?</button>
-                  <button type="button" class="quick-chip" data-ask-prompt="Can I request extra time or pay in instalments?">Can I request extra time?</button>
+                  <button type="button" class="quick-chip" data-i18n="askChip1" data-i18n-prompt="askPrompt1" data-ask-prompt="What happens if I miss the deadline on this notice?">What happens if I miss the deadline?</button>
+                  <button type="button" class="quick-chip" data-i18n="askChip2" data-i18n-prompt="askPrompt2" data-ask-prompt="What documents should I collect before talking to a lawyer?">Which documents should I collect?</button>
+                  <button type="button" class="quick-chip" data-i18n="askChip3" data-i18n-prompt="askPrompt3" data-ask-prompt="Can I request extra time or pay in instalments?">Can I request extra time?</button>
                 </div>
 
                 <div class="ask-thread" id="ask-thread" aria-live="polite">
-                  <p class="field-hint">No questions asked yet. Tap a prompt above or type your question below.</p>
+                  <p class="field-hint" data-i18n="askEmpty">No questions asked yet. Tap a prompt above or type your question below.</p>
                 </div>
 
                 <form class="ask-form" id="ask-form">
                   <label class="sr-only" for="ask-input">Ask a follow-up question</label>
-                  <input type="text" id="ask-input" maxlength="600" placeholder="Ask any question about this notice…">
-                  <label class="ask-speak-toggle"><input type="checkbox" id="ask-speak-toggle" checked> Speak answer</label>
-                  <button type="submit" class="button primary small" id="ask-submit">ASK >></button>
+                  <input type="text" id="ask-input" maxlength="600" data-i18n-placeholder="askPlaceholder" placeholder="Ask any question about this notice…">
+                  <label class="ask-speak-toggle"><input type="checkbox" id="ask-speak-toggle" checked> <span data-i18n="speakAnswerLabel">Speak answer</span></label>
+                  <button type="submit" class="button primary small" id="ask-submit" data-i18n="botSend">ASK >></button>
                 </form>
               </section>
             </div>
@@ -582,24 +573,24 @@
             <div class="result-tab-panel" id="tab-reply" role="tabpanel" hidden>
               <section class="card reply-card">
                 <div class="card-kicker"><span id="reply-label">Preliminary Reply Draft</span></div>
-                <h5 id="reply-subject">Reply to the notice</h5>
+                <h5 id="reply-subject" data-i18n="replyHeadingDefault">Reply to the notice</h5>
                 <p class="reply-note" id="reply-note"></p>
 
                 <div class="reply-customizer">
-                  <p class="card-kicker">Tailor draft with your details</p>
+                  <p class="card-kicker" data-i18n="replyCustomizeKicker">Tailor draft with your details</p>
                   <div class="reply-fields">
-                    <input type="text" id="reply-recipient-name" placeholder="Your full name">
-                    <input type="text" id="reply-sender-name" placeholder="Sender name (optional)">
+                    <input type="text" id="reply-recipient-name" data-i18n-placeholder="replyNamePlaceholder" placeholder="Your full name">
+                    <input type="text" id="reply-sender-name" data-i18n-placeholder="replySenderPlaceholder" placeholder="Sender name (optional)">
                   </div>
-                  <textarea id="reply-user-facts" rows="2" placeholder="Describe your facts (e.g., Already paid ₹50,000 via UPI on 10 Nov; requesting 15 days)."></textarea>
-                  <button type="button" class="button ghost small" id="reply-customize-btn">Tailor draft with Gemini</button>
+                  <textarea id="reply-user-facts" rows="2" data-i18n-placeholder="replyFactsPlaceholder" placeholder="Describe your facts (e.g., Already paid ₹50,000 via UPI on 10 Nov; requesting 15 days)."></textarea>
+                  <button type="button" class="button ghost small" id="reply-customize-btn" data-i18n="replyCustomizeBtn">Tailor draft with Gemini</button>
                   <span class="field-hint" id="reply-customize-status"></span>
                 </div>
 
                 <pre class="reply-template" id="reply-template"></pre>
                 <div class="reply-actions">
-                  <button type="button" class="button tiny" id="copy-reply">Copy draft</button>
-                  <button type="button" class="button tiny" id="print-reply">Print draft</button>
+                  <button type="button" class="button tiny" id="copy-reply" data-i18n="copyDraftBtn">Copy draft</button>
+                  <button type="button" class="button tiny" id="print-reply" data-i18n="printDraftBtn">Print draft</button>
                 </div>
               </section>
             </div>
@@ -611,9 +602,9 @@
                   <pre class="original-text" id="original-text"></pre>
                 </section>
                 <section class="card translation-card">
-                  <div class="card-kicker">Full translation</div>
-                  <p class="field-hint">Translate the entire original notice into your selected language.</p>
-                  <button type="button" class="button ghost small" id="translate-button">Translate the original</button>
+                  <div class="card-kicker" data-i18n="fullTransKicker">Full translation</div>
+                  <p class="field-hint" data-i18n="fullTransHint">Translate the entire original notice into your selected language.</p>
+                  <button type="button" class="button ghost small" id="translate-button" data-i18n="translateOrigBtn">Translate the original</button>
                   <div class="inline-alert" id="translation-warning" role="status" hidden></div>
                   <pre class="translated-text" id="translated-text" hidden></pre>
                 </section>
@@ -623,7 +614,7 @@
             <div class="result-tab-panel" id="tab-glossary" role="tabpanel" hidden>
               <section class="card">
                 <div class="card-kicker"><span id="glossary-label">Legal Terms, Decoded</span></div>
-                <h5>Simple meanings of legal words</h5>
+                <h5 data-i18n="glossaryHeading">Simple meanings of legal words</h5>
                 <dl class="glossary-list" id="glossary-list"></dl>
               </section>
             </div>
@@ -677,23 +668,23 @@
           <div class="espresso-diagram">
             <div class="espresso-step">
               <span class="node-marker">x</span>
-              <span>question</span>
+              <span data-i18n="stepQuestionLabel">question</span>
             </div>
             <div class="espresso-arrow" aria-hidden="true"></div>
             <div class="espresso-step">
               <span class="node-marker">y</span>
-              <span>clear answer</span>
+              <span data-i18n="stepAnswerLabel">clear answer</span>
             </div>
           </div>
-          <p class="espresso-or">or reach free government aid directly</p>
+          <p class="espresso-or" data-i18n="espressoOr">or reach free government aid directly</p>
           <div class="espresso-contact-grid">
             <div>
-              <span class="espresso-label">FREE NALSA HELPLINE</span>
+              <span class="espresso-label" data-i18n="espressoHelplineLabel">FREE NALSA HELPLINE</span>
               <a href="tel:15100" class="espresso-value">15100</a>
             </div>
             <div>
-              <span class="espresso-label">PUNE LEGAL AID</span>
-              <a href="https://www.google.com/maps/search/?api=1&query=District+Legal+Services+Authority+Pune+Maharashtra" target="_blank" rel="noopener" class="espresso-value">Pune DLSA Map</a>
+              <span class="espresso-label" data-i18n="espressoPuneLabel">PUNE LEGAL AID</span>
+              <a href="https://www.google.com/maps/search/?api=1&query=District+Legal+Services+Authority+Pune+Maharashtra" target="_blank" rel="noopener" class="espresso-value" data-i18n="espressoPuneLink">Pune DLSA Map</a>
             </div>
           </div>
         </div>
@@ -706,16 +697,16 @@
           <p class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span> <span data-i18n="guideEyebrow">LEGAL PLAYBOOKS</span></p>
           <h2 id="guide-title" data-i18n="guideTitle">Know your rights before you need a lawyer</h2>
         </div>
-        <p class="section-note">Practical, easy-to-read guides across 9 Indian legal and civic notice types.</p>
+        <p class="section-note" data-i18n="guideNote">Practical, easy-to-read guides across 12 Indian legal and civic notice types.</p>
       </div>
 
       <div class="guide-controls">
         <div class="field">
-          <label for="guide-type">Notice type</label>
+          <label for="guide-type" data-i18n="guideTypeLabel">Notice type</label>
           <select id="guide-type"></select>
         </div>
         <div class="field">
-          <label for="guide-language">Language</label>
+          <label for="guide-language" data-i18n="guideLangLabel">Language</label>
           <select id="guide-language"></select>
         </div>
         <button type="button" class="button primary" id="guide-load" data-i18n="guideBtn">Open guide >></button>
@@ -728,52 +719,52 @@
             <span class="mb-body"></span>
             <span class="mb-lid"><span class="mb-handle"></span><span class="mb-clasps"></span></span>
           </span>
-          Opening guide…
+          <span data-i18n="guideLoadingText">Opening guide…</span>
         </div>
         <div class="guide-empty" id="guide-empty">
-          <p>Choose a notice type to see clear steps, documents to collect, timeline, and when to call a lawyer.</p>
+          <p data-i18n="guideEmptyText">Choose a notice type to see clear steps, documents to collect, timeline, and when to call a lawyer.</p>
         </div>
         <div id="guide-root" hidden>
           <div class="guide-header">
             <div>
-              <p class="card-kicker" id="guide-type-label">Legal Guide</p>
+              <p class="card-kicker" id="guide-type-label" data-i18n="guideCardKicker">Legal Guide</p>
               <h3 id="guide-title-text">Guide</h3>
               <p class="guide-overview" id="guide-overview"></p>
             </div>
             <aside class="guide-native">
-              <p class="card-kicker">In your language</p>
+              <p class="card-kicker" data-i18n="guideNativeKicker">In your language</p>
               <p id="guide-native-summary"></p>
             </aside>
           </div>
           <div class="guide-grid">
             <section class="card guide-steps-card">
-              <h4>What to do, in order</h4>
+              <h4 data-i18n="guideStepsHeading">What to do, in order</h4>
               <ol class="guide-steps" id="guide-steps"></ol>
             </section>
             <aside class="guide-side">
               <section class="card">
-                <h4>Documents to collect</h4>
+                <h4 data-i18n="guideDocsHeading">Documents to collect</h4>
                 <ul class="plain-list" id="guide-documents"></ul>
               </section>
               <section class="card">
-                <h4>When to call a lawyer</h4>
+                <h4 data-i18n="guideLawyerHeading">When to call a lawyer</h4>
                 <ul class="plain-list flag-list" id="guide-flags"></ul>
               </section>
             </aside>
             <section class="card">
-              <h4>Timeline</h4>
+              <h4 data-i18n="guideTimelineHeading">Timeline</h4>
               <ol class="timeline" id="guide-timeline"></ol>
             </section>
             <section class="card">
-              <h4>Common mistakes</h4>
+              <h4 data-i18n="guideMistakesHeading">Common mistakes</h4>
               <ul class="plain-list mistake-list" id="guide-mistakes"></ul>
             </section>
             <section class="card">
-              <h4>Points for your reply</h4>
+              <h4 data-i18n="guideReplyHeading">Points for your reply</h4>
               <ul class="plain-list" id="guide-reply-points"></ul>
             </section>
             <aside class="card guide-disclaimer-card">
-              <p class="card-kicker">Before you act</p>
+              <p class="card-kicker" data-i18n="guideBeforeActKicker">Before you act</p>
               <p id="guide-disclaimer"></p>
             </aside>
           </div>
@@ -787,70 +778,70 @@
           <p class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span> <span data-i18n="aidEyebrow">FREE GOVERNMENT LEGAL AID</span></p>
           <h2 id="aid-title" data-i18n="aidTitle">District Legal Services Authority (DLSA)</h2>
         </div>
-        <p class="section-note">Senior citizens, women, workers, and eligible households qualify for free legal aid under NALSA.</p>
+        <p class="section-note" data-i18n="aidNoteText">Senior citizens, women, workers, and eligible households qualify for free legal aid under NALSA.</p>
       </div>
 
       <div class="aid-grid">
         <form class="panel aid-form" id="aid-form">
           <div class="panel-head">
-            <h3>Find your DLSA</h3>
-            <span class="panel-note">Helpline 15100</span>
+            <h3 data-i18n="aidFormHeading">Find your DLSA</h3>
+            <span class="panel-note" data-i18n="aidHelplineTag">Helpline 15100</span>
           </div>
           <div class="field">
-            <label for="aid-state">State or Union Territory</label>
+            <label for="aid-state" data-i18n="aidStateLabel">State or Union Territory</label>
             <select id="aid-state" required>
-              <option value="">Choose a state</option>
+              <option value="" data-i18n="aidChooseState">Choose a state</option>
             </select>
           </div>
           <div class="field">
-            <label for="aid-district">District</label>
+            <label for="aid-district" data-i18n="aidDistrictLabel">District</label>
             <select id="aid-district" required>
-              <option value="">Choose a state first</option>
+              <option value="" data-i18n="aidChooseStateFirst">Choose a state first</option>
             </select>
           </div>
           <div class="field">
-            <label for="aid-district-other">District not listed? Type it here</label>
-            <input type="text" id="aid-district-other" maxlength="80" placeholder="For example, Pune">
+            <label for="aid-district-other" data-i18n="aidOtherDistrictLabel">District not listed? Type it here</label>
+            <input type="text" id="aid-district-other" maxlength="80" data-i18n-placeholder="aidOtherDistrictPlaceholder" placeholder="For example, Pune">
           </div>
           <div class="aid-form-actions">
             <button type="submit" class="button primary" id="aid-submit" data-i18n="aidBtn">FIND FREE LEGAL HELP >></button>
             <button type="button" class="button ghost small" id="aid-nearest-btn" data-i18n="aidNearestBtn">Use My Location</button>
             <button type="button" class="button ghost small" id="aid-pune-preset" data-i18n="aidPuneBtn">Quick fill: Pune</button>
           </div>
-          <p class="field-hint">Indicative directory. Call 15100 to verify local hours.</p>
+          <p class="field-hint" data-i18n="aidDirectoryHint">Indicative directory. Call 15100 to verify local hours.</p>
           <div class="inline-alert" id="aid-error" role="alert" hidden></div>
         </form>
 
         <section class="panel aid-result-panel" aria-live="polite" aria-labelledby="aid-result-title">
           <div class="aid-empty" id="aid-empty">
             <div class="empty-seal small" aria-hidden="true">§</div>
-            <h3 id="aid-result-title">A free advocate is one phone call away</h3>
-            <p>Choose your state and district (or click Quick fill: Pune) to get the address, Google Maps link, and steps.</p>
-            <p class="aid-helpline">NALSA free helpline <strong>15100</strong></p>
+            <h3 id="aid-result-title" data-i18n="aidEmptyTitle">A free advocate is one phone call away</h3>
+            <p data-i18n="aidEmptySub">Choose your state and district (or click Quick fill: Pune) to get the address, Google Maps link, and steps.</p>
+            <p class="aid-helpline"><span data-i18n="aidNalsaTag">NALSA free helpline</span> <strong>15100</strong></p>
           </div>
           <div id="aid-root" hidden>
             <div class="aid-result-head">
               <div>
-                <p class="card-kicker" id="aid-match-label">District Legal Services Authority</p>
+                <p class="card-kicker" id="aid-match-label" data-i18n="aidResultKicker">District Legal Services Authority</p>
                 <h3 id="aid-dlsa-name">DLSA</h3>
                 <p class="field-hint" id="aid-address"></p>
               </div>
-              <span class="aid-badge" id="aid-badge">Matched</span>
+              <span class="aid-badge" id="aid-badge" data-i18n="aidBadgeMatched">Matched</span>
             </div>
             <div class="aid-quick-links">
               <a class="button primary small" id="aid-maps-link" href="https://www.google.com/maps/search/?api=1&query=District+Legal+Services+Authority+Pune" target="_blank" rel="noopener" data-i18n="aidMapsBtn">Open in Google Maps</a>
               <a class="button ghost small" href="tel:15100" data-i18n="aidCallBtn">Call Helpline 15100</a>
             </div>
             <dl class="aid-facts">
-              <div><dt>Helpline</dt><dd id="aid-phone"></dd></div>
-              <div><dt>Hours</dt><dd id="aid-hours"></dd></div>
-              <div><dt>Website</dt><dd><a id="aid-website" href="https://nalsa.gov.in" target="_blank" rel="noopener">nalsa.gov.in</a></dd></div>
+              <div><dt data-i18n="aidFactHelpline">Helpline</dt><dd id="aid-phone"></dd></div>
+              <div><dt data-i18n="aidFactHours">Hours</dt><dd id="aid-hours"></dd></div>
+              <div><dt data-i18n="aidFactWebsite">Website</dt><dd><a id="aid-website" href="https://nalsa.gov.in" target="_blank" rel="noopener">nalsa.gov.in</a></dd></div>
             </dl>
             <p class="aid-note" id="aid-note"></p>
             <div class="aid-lists">
-              <section><h4>Who qualifies for free aid</h4><ul class="plain-list" id="aid-eligibility"></ul></section>
-              <section><h4>What to carry</h4><ul class="plain-list" id="aid-documents"></ul></section>
-              <section class="wide"><h4>How to apply</h4><ol class="guide-steps compact" id="aid-steps"></ol></section>
+              <section><h4 data-i18n="aidWhoHeading">Who qualifies for free aid</h4><ul class="plain-list" id="aid-eligibility"></ul></section>
+              <section><h4 data-i18n="aidCarryHeading">What to carry</h4><ul class="plain-list" id="aid-documents"></ul></section>
+              <section class="wide"><h4 data-i18n="aidApplyHeading">How to apply</h4><ol class="guide-steps compact" id="aid-steps"></ol></section>
             </div>
           </div>
         </section>
@@ -863,51 +854,51 @@
           <p class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span> <span data-i18n="casesEyebrow">SAVED PRIVATELY</span></p>
           <h2 id="cases-title" data-i18n="casesTitle">My saved notices &amp; deadlines</h2>
         </div>
-        <p class="section-note">Sign in with your mobile number to save notices and track deadlines securely.</p>
+        <p class="section-note" data-i18n="casesNoteText">Sign in with your mobile number to save notices and track deadlines securely.</p>
       </div>
 
       <div class="cases-grid">
         <section class="panel auth-panel" aria-labelledby="auth-title">
           <div class="panel-head">
-            <h3 id="auth-title">Your account</h3>
-            <span class="panel-note">Phone + OTP</span>
+            <h3 id="auth-title" data-i18n="authHeading">Your account</h3>
+            <span class="panel-note" data-i18n="authSubTag">Phone + OTP</span>
           </div>
 
           <div id="auth-signed-out">
-            <p class="field-hint">We send a six-digit code to your mobile. Nothing is shared without your permission.</p>
+            <p class="field-hint" data-i18n="authHint">We send a six-digit code to your mobile. Nothing is shared without your permission.</p>
             <div class="field">
-              <label for="auth-phone">Mobile number</label>
+              <label for="auth-phone" data-i18n="authPhoneLabel">Mobile number</label>
               <input type="tel" id="auth-phone" inputmode="numeric" autocomplete="tel" maxlength="20" placeholder="98765 43210">
             </div>
-            <button type="button" class="button primary" id="auth-request">Send code</button>
+            <button type="button" class="button primary" id="auth-request" data-i18n="authSendCodeBtn">Send code</button>
 
             <div id="auth-code-step" hidden>
               <div class="field">
-                <label for="auth-code">Six-digit code</label>
+                <label for="auth-code" data-i18n="authCodeLabel">Six-digit code</label>
                 <input type="text" id="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000">
               </div>
-              <button type="button" class="button primary" id="auth-verify">Verify and sign in</button>
+              <button type="button" class="button primary" id="auth-verify" data-i18n="authVerifyBtn">Verify and sign in</button>
               <p class="field-hint" id="auth-dev-hint" hidden></p>
-              <button type="button" class="text-button" id="auth-resend">Send a new code</button>
+              <button type="button" class="text-button" id="auth-resend" data-i18n="authResendBtn">Send a new code</button>
             </div>
             <div class="inline-alert" id="auth-error" role="alert" hidden></div>
           </div>
 
           <div id="auth-signed-in" hidden>
-            <p class="auth-hello">Signed in as <strong id="auth-phone-mask"></strong></p>
+            <p class="auth-hello"><span data-i18n="signedInPrefix">Signed in as</span> <strong id="auth-phone-mask"></strong></p>
             <div class="account-actions">
-              <button type="button" class="button ghost small" id="auth-export">Download my data</button>
-              <button type="button" class="button ghost small" id="auth-logout">Sign out</button>
-              <button type="button" class="button ghost small danger" id="auth-delete">Delete account</button>
+              <button type="button" class="button ghost small" id="auth-export" data-i18n="authExportBtn">Download my data</button>
+              <button type="button" class="button ghost small" id="auth-logout" data-i18n="authSignOutBtn">Sign out</button>
+              <button type="button" class="button ghost small danger" id="auth-delete" data-i18n="authDeleteBtn">Delete account</button>
             </div>
-            <p class="field-hint">Deleting starts a 30-day grace period. Sign in again before it ends to cancel.</p>
+            <p class="field-hint" data-i18n="authDeleteHint">Deleting starts a 30-day grace period. Sign in again before it ends to cancel.</p>
           </div>
         </section>
 
         <section class="panel cases-list-panel" aria-labelledby="cases-list-title">
           <div class="panel-head">
-            <h3 id="cases-list-title">Saved cases</h3>
-            <span class="panel-note" id="cases-count">0 cases</span>
+            <h3 id="cases-list-title" data-i18n="casesListHeading">Saved cases</h3>
+            <span class="panel-note" id="cases-count" data-i18n="casesZero">0 cases</span>
           </div>
           <div class="loading-block" id="cases-loading" hidden>
             <span class="mini-briefcase-anim is-sm" aria-hidden="true">
@@ -915,10 +906,10 @@
               <span class="mb-body"></span>
               <span class="mb-lid"><span class="mb-handle"></span><span class="mb-clasps"></span></span>
             </span>
-            Loading your cases…
+            <span data-i18n="casesLoadingText">Loading your cases…</span>
           </div>
           <div class="cases-empty" id="cases-empty">
-            <p>Sign in to see your saved cases. When you save an explanation, its deadlines appear here.</p>
+            <p data-i18n="casesEmptyText">Sign in to see your saved cases. When you save an explanation, its deadlines appear here.</p>
           </div>
           <ul class="cases-list" id="cases-list"></ul>
         </section>
@@ -932,8 +923,8 @@
             <p class="field-hint" id="case-detail-meta"></p>
           </div>
           <div class="case-detail-actions">
-            <button type="button" class="text-button" id="case-back">Back to cases</button>
-            <button type="button" class="button ghost small danger" id="case-delete">Delete case</button>
+            <button type="button" class="text-button" id="case-back" data-i18n="backToCasesBtn">Back to cases</button>
+            <button type="button" class="button ghost small danger" id="case-delete" data-i18n="deleteCaseBtn">Delete case</button>
           </div>
         </div>
         <div class="inline-alert is-info" id="case-detail-processing" hidden role="status">Reading this scan in the background…</div>
@@ -941,11 +932,11 @@
 
         <div class="case-detail-grid">
           <section class="card">
-            <h4>Deadlines</h4>
+            <h4 data-i18n="caseDeadlinesHeading">Deadlines</h4>
             <ul class="case-deadlines" id="case-deadlines"></ul>
           </section>
           <section class="card">
-            <h4>Documents</h4>
+            <h4 data-i18n="caseDocsHeading">Documents</h4>
             <ul class="case-documents" id="case-documents"></ul>
           </section>
         </div>
@@ -955,7 +946,7 @@
           <p class="summary-body" id="case-analysis-summary"></p>
           <ul class="case-steps" id="case-analysis-steps"></ul>
           <div class="case-audio-row">
-            <button type="button" class="button ghost small" id="case-audio">Create audio in background</button>
+            <button type="button" class="button ghost small" id="case-audio" data-i18n="caseAudioBtn">Create audio in background</button>
             <span class="field-hint" id="case-audio-status"></span>
             <audio id="case-audio-player" controls hidden></audio>
           </div>
@@ -964,9 +955,9 @@
     </section>
 
     <section class="trust-strip" aria-label="Privacy and architecture commitments">
-      <div><strong>Google AI + Cloud Run</strong><p>Gemini Vision, TTS, Transcribe, Live API, and Cloud Vision OCR deployed on Google Cloud Run.</p></div>
-      <div><strong>Deterministic Safety</strong><p>Legal rulebook verifies dates and statutes without inventing laws, with honest live/demo labels.</p></div>
-      <div><strong>Elder-Friendly Design</strong><p>Large typography, high-contrast warm palette, full 7-language UI, and voice-first chatbot.</p></div>
+      <div><strong data-i18n="trust1Title">Google AI + Cloud Run</strong><p data-i18n="trust1Desc">Gemini Vision, TTS, Transcribe, Live API, and Cloud Vision OCR deployed on Google Cloud Run.</p></div>
+      <div><strong data-i18n="trust2Title">Deterministic Safety</strong><p data-i18n="trust2Desc">Legal rulebook verifies dates and statutes without inventing laws, with honest live/demo labels.</p></div>
+      <div><strong data-i18n="trust3Title">Elder-Friendly Design</strong><p data-i18n="trust3Desc">Large typography, high-contrast warm palette, full 7-language UI, and voice-first chatbot.</p></div>
     </section>
   </main>
 
@@ -984,7 +975,7 @@
         </span>
         <div>
           <strong>BRIEFCASE</strong>
-          <p>Powered by Google Gemini &amp; NyayaDost deterministic rulebook · GDG Pune</p>
+          <p data-i18n="footerCredit">Powered by Google Gemini &amp; NyayaDost deterministic rulebook · GDG Pune</p>
         </div>
       </div>
       <div class="footer-links">
@@ -997,7 +988,7 @@
       <div class="footer-meta">
         <p id="footer-mode">Offline demo</p>
         <p><span id="footer-version">v1.0.0</span></p>
-        <p class="footer-disclaimer">BRIEFCASE explains legal notices in plain language for citizen awareness. It is not a law firm. Verify critical steps with an advocate or your District Legal Services Authority (15100).</p>
+        <p class="footer-disclaimer" data-i18n="footerDisclaimer">BRIEFCASE explains legal notices in plain language for citizen awareness. It is not a law firm. Verify critical steps with an advocate or your District Legal Services Authority (15100).</p>
       </div>
     </div>
   </footer>
@@ -1023,7 +1014,7 @@
         <span id="voice-bot-mic-label" data-i18n="botMicIdle">TAP &amp; SPEAK YOUR QUESTION</span>
       </button>
       <label class="voice-bot-autospeak">
-        <input type="checkbox" id="voice-bot-autospeak" checked> Always read answers aloud
+        <input type="checkbox" id="voice-bot-autospeak" checked> <span data-i18n="alwaysReadAloud">Always read answers aloud</span>
       </label>
     </div>
 
@@ -1039,7 +1030,7 @@
 
     <form class="voice-bot-form" id="voice-bot-form">
       <label class="sr-only" for="voice-bot-input">Ask BRIEFCASE</label>
-      <input type="text" id="voice-bot-input" maxlength="400" placeholder="Or type a simple question here…">
+      <input type="text" id="voice-bot-input" maxlength="400" data-i18n-placeholder="botPlaceholder" placeholder="Or type a simple question here…">
       <button type="submit" class="button primary" id="voice-bot-send" data-i18n="botSend">ASK >></button>
     </form>
   </aside>
