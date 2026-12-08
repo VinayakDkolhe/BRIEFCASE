@@ -1,542 +1,341 @@
-# NyayaDost (न्यायदोस्त)
+# BRIEFCASE (NyayaDost)
 
-**Legal notices, in language you actually speak.**
+**Legal and civic notices explained in plain, everyday language.**
 
-NyayaDost reads an Indian legal notice or FIR, removes the legalese, and turns it into a citizen-friendly plan: what the notice means, which date matters, what to do next, and where to get free legal help. It works in English, हिन्दी, मराठी, ગુજરાતી, தமிழ், తెలుగు, and বাংলা.
+BRIEFCASE is a citizen-focused web application built for **Build with Gemini: Pune Metro Edition (GDG Pune)** under the **Civic/Community** theme. It takes an Indian legal or civic notice and turns confusing legal text into a clear action plan: what the notice means, whether it shows signs of a scam, which deadlines matter, what documents to prepare, a draft reply, and where to get free government legal help.
 
-The app is built as a small, production-minded FastAPI service with a framework-free HTML/CSS/JavaScript frontend. It runs completely offline in demo mode, and uses Google Gemini for vision, translation, text-to-speech, and speech-to-text when an API key is configured.
-
-> **Built for Build with Gemini: Pune Metro Edition (GDG Pune), under the Civic/Community theme.** A civic-document explainer: the same "read this official paper for me" problem that appears in rent notices, traffic challans, municipal letters, and metro penalties.
-
-You can use the explainer without signing in. If you want to keep cases, deadlines, and documents, sign in with a mobile number and a one-time code. Saved data is encrypted at rest in Postgres and encrypted object storage, and you can export or delete it at any time.
-
-> **Not legal advice.** NyayaDost explains documents in plain language. It is not a law firm. Verify important steps with a licensed advocate or your District Legal Services Authority (DLSA). The free national legal-aid helpline is **15100**.
+> **Disclaimer:** BRIEFCASE explains documents in simple language for awareness and education. It is not a law firm and does not replace legal advice. Confirm important steps with a licensed advocate or your District Legal Services Authority (DLSA). The free national NALSA legal-aid helpline is **15100**.
 
 ---
 
-## What is included
+## 1. Website Overview (Point-Wise Guide)
 
-- **Notice analysis** — detects nine common Indian notice types and extracts the sender, notice date, amount, legal basis, and response deadline.
-- **Citizen breakdown** — a plain-language summary, deadline cards with a live countdown, a printable checklist, a glossary, and a reply draft.
-- **Seven Indian languages** — English, Hindi, Marathi, Gujarati, Tamil, Telugu, and Bengali, with native-script UI labels and localized summaries.
-- **Four input paths** — paste text, upload a text-based PDF with an in-browser preview, photograph a printed or scanned notice, or dictate/upload audio. Gemini Vision reads the photo in any of the seven languages and hands the text to the same rulebook.
-- **Downloadable samples** — two realistic PDF notices (cheque bounce and rent/eviction) are linked under the input panel so you can try the full flow without finding a document. The PDFs live in `static/samples/` and are regenerated with `scripts/make_sample_notices.py`.
-- **Audio explanations** — Gemini TTS when configured; a labelled demo tone plus device speech synthesis in offline mode. The player supports play/pause, scrubbing, and 0.75×/1×/1.25× speeds.
-- **NyayaGuide** — practical, notice-specific guides with steps, documents to keep, timelines, common mistakes, and warning signs.
-- **Legal Aid Finder** — a demo DLSA directory covering 36 states and Union Territories, with eligibility, documents, and application steps.
-- **Theme switching** — archival parchment light mode and an executive legal-chamber dark mode, saved in `localStorage`.
-- **Defensive error handling** — every API route and every frontend fetch produces a short, citizen-friendly message instead of a stack trace.
-- **Security headers** — CSP, `X-Content-Type-Options`, `X-Frame-Options`, referrer policy, permissions policy, request IDs, and no-store caching for API responses.
-- **Phone OTP accounts** — a six-digit code signs you in with an HttpOnly session cookie. Numbers are stored as a keyed hash for lookup plus an encrypted copy for display.
-- **Saved cases** — when you choose to save, the analysis, deadlines, and original document are stored against your account. You can mark deadlines done, download the original, export everything as JSON, or delete the account.
-- **Encryption at rest** — notice text, case titles, analyses, phone numbers, and stored documents are encrypted with Fernet before they reach Postgres or the object store. Sensitive fields stay unreadable in a database dump.
-- **Deletion policy** — deleting a case or account hides it immediately, keeps a 30-day grace period, then a background worker hard-deletes rows and stored objects. Old audit rows are de-identified.
-- **Redis-backed limits and workers** — Redis provides shared sliding-window rate limits and an `arq` queue for OCR, background audio, SMS reminders, and the daily purge. Without Redis, the public explainer still works and limits fall back to per-process memory.
-- **Scanned-PDF OCR** — image-only PDFs are queued for Tesseract OCR instead of being rejected. Text-based PDFs are still parsed in memory immediately.
-- **Private by default** — unsaved uploads are parsed in memory and discarded. Nothing is written to Postgres or the object store unless you sign in and save.
-
-NyayaDost is the FastAPI application in `server/`. The earlier standalone Sarvam prototype scripts were removed when the project moved to Gemini; they remain in git history if you need them.
+- **Built for clarity and accessibility:** Designed for senior citizens, tenants, gig workers, shopkeepers, and everyday citizens across Pune and India.
+- **No login required for public help:** Anyone can paste, upload, photograph, or speak a notice and get a full explanation immediately without creating an account.
+- **Seven Indian languages supported site-wide:** Switch the website at any time between **English (`en`)**, **Marathi (`mr`)**, **Hindi (`hi`)**, **Gujarati (`gu`)**, **Tamil (`ta`)**, **Telugu (`te`)**, and **Bengali (`bn`)**. Switching languages updates navigation, headings, buttons, explanations, scam checks, checklists, legal guides, legal-aid details, and audio.
+- **Honest online and offline modes:**
+  - **Offline demo mode (no API key needed):** The deterministic Python legal rulebook runs analysis locally without calling external LLMs. Localized data files, phrasebooks, demo audio WAVs, and demo transcripts keep every feature usable.
+  - **Live Gemini mode (when `GEMINI_API_KEY` is configured):** Adds Google Gemini vision reading, live translation, natural TTS voices, audio transcription, interactive Q&A, customized reply drafting, personalized guides, and Live API sessions. Failed external calls automatically fall back and label outputs clearly.
+- **UI design and experience:**
+  - Plays a theme-matched briefcase opening animation on first visit.
+  - Displays a compact animated briefcase loader during active user requests (such as analyzing a document, loading guides, or looking up legal aid).
+  - Uses a warm translucent frosted-glass button style across light mode (parchment cream) and dark mode (warm cocoa-umber).
+  - Includes a one-tap **Text A+** button for larger, easier-to-read fonts and a **Dark / Light** theme switcher saved in browser storage.
+  - Works on both desktop and mobile screens with a responsive hamburger drawer menu and installable Progressive Web App (PWA) manifest (`static/manifest.json` and `static/sw.js`).
 
 ---
 
-## Quick start
+## 2. Main Navigation and Page Sections
 
-### 1. Create and activate a virtual environment
+The top bar provides four core views plus site controls:
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-On Windows PowerShell:
-
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-### 2. Install dependencies
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
-
-### 3. Configure the app
-
-```bash
-cp .env.example .env
-```
-
-The app starts without editing `.env`. Leave `GEMINI_API_KEY` empty to use the offline demo.
-
-### 4. Run the server
-
-```bash
-python main.py
-```
-
-Open <http://127.0.0.1:8000/>.
-
-For automatic reload during development:
-
-```bash
-uvicorn main:app --reload
-```
-
-`uvicorn server.main:app --reload` also works. The API documentation is at <http://127.0.0.1:8000/api/docs>.
-
-### 5. Optional: enable accounts, saved cases, and workers
-
-The explainer works without this step. Accounts and saved cases need Postgres, and background OCR / audio / reminders need Redis.
-
-On macOS with Homebrew:
-
-```bash
-brew install postgresql@17 redis tesseract poppler
-brew services start postgresql@17
-brew services start redis
-
-export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
-createuser --encrypted --pwprompt nyayadost   # enter nyayadost when prompted
-createdb --owner=nyayadost nyayadost
-```
-
-Check both services:
-
-```bash
-pg_isready -h 127.0.0.1 -p 5432
-redis-cli ping        # PONG
-```
-
-The defaults in `.env.example` already point at:
-
-```text
-postgresql+psycopg://nyayadost:nyayadost@127.0.0.1:5432/nyayadost
-redis://127.0.0.1:6379/0
-```
-
-Start the API in one terminal:
-
-```bash
-./venv/bin/python -m uvicorn server.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-Start the background worker in a second terminal, using the same `.env`:
-
-```bash
-./venv/bin/arq server.worker.WorkerSettings
-```
-
-The worker handles scanned-PDF OCR, background audio jobs, deadline SMS reminders, and the daily deletion purge. If the worker is not running, the explainer still works; only those background features are unavailable.
-
-#### Encryption key
-
-In development, an unset `APP_ENCRYPTION_KEY` creates a local key at `.dev_secret`. That key is git-ignored. For any shared or production database, generate a key once and store it safely:
-
-```bash
-./venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-```
-
-Put the value in `.env` as `APP_ENCRYPTION_KEY=...`. **Do not lose this key.** Existing encrypted rows and documents cannot be read without it, and a new key must not be used against an existing database.
-
-#### OTP delivery
-
-By default `SMS_PROVIDER=console` and the six-digit code is printed in the API response (development only) and in the server log. To send real SMS, set:
-
-```text
-OTP_DEV_MODE=false
-SMS_PROVIDER=msg91
-MSG91_AUTH_KEY=...
-MSG91_SENDER_ID=...
-MSG91_TEMPLATE_ID=...
-```
-
-Only enable `OTP_DEV_MODE` on a local development machine. The API never returns the code in production.
-
-#### Object storage
-
-`OBJECT_STORE=local` writes encrypted files under `data/objects/`. For an S3-compatible bucket (AWS S3, MinIO, Cloudflare R2), set `OBJECT_STORE=s3` and the `S3_*` values. Objects are encrypted by the app before upload, so the bucket only sees ciphertext.
-
-### 6. Run the tests
-
-```bash
-./venv/bin/python -m unittest discover -s tests -v
-./venv/bin/python scripts/smoke_test.py
-```
-
-The smoke test starts its own temporary server, exercises every API area, and shuts it down. To test a running instance instead:
-
-```bash
-./venv/bin/python scripts/smoke_test.py --base-url http://127.0.0.1:8000
-```
-
-### 7. Deploy to Cloud Run
-
-A copy-paste version of this section, including key creation, local verification,
-billing, IAM, and troubleshooting, is in [`docs/gemini-setup-and-deploy.md`](docs/gemini-setup-and-deploy.md).
-
-The repository includes a `Dockerfile` and `.gcloudignore` for a one-command deploy. Enable the APIs once, store the keys in Secret Manager, then deploy:
-
-```bash
-gcloud config set project YOUR_PROJECT_ID
-gcloud services enable \
-  run.googleapis.com cloudbuild.googleapis.com \
-  artifactregistry.googleapis.com secretmanager.googleapis.com
-
-# Gemini API key from https://aistudio.google.com/apikey
-printf '%s' 'YOUR_GEMINI_KEY' | \
-  gcloud secrets create gemini-api-key --data-file=-
-
-# Encrypts saved cases. Required when APP_ENV=production.
-./venv/bin/python -c \
-  "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" | \
-  gcloud secrets create app-encryption-key --data-file=-
-
-gcloud run deploy nyayadost \
-  --source . \
-  --region asia-south1 \
-  --allow-unauthenticated \
-  --memory 1Gi --cpu 1 \
-  --timeout 300 \
-  --min-instances 0 --max-instances 1 \
-  --set-secrets GEMINI_API_KEY=gemini-api-key:latest,APP_ENCRYPTION_KEY=app-encryption-key:latest \
-  --set-env-vars APP_ENV=development,APP_HOST=0.0.0.0,DATABASE_URL=sqlite:////tmp/nyayadost.db,OBJECT_STORE=local,OBJECT_STORE_DIR=/tmp/objects,OTP_DEV_MODE=true
-```
-
-Then check the live mode:
-
-```bash
-curl -s "$(gcloud run services describe nyayadost \
-  --region asia-south1 --format='value(status.url)')/api/health" | python -m json.tool
-```
-
-Notes for the demo deployment:
-
-- **`APP_ENV=development` is demo-only.** It keeps the console OTP login usable without an SMS provider. A real deployment sets `APP_ENV=production`, fills the MSG91 values, and turns `OTP_DEV_MODE` off.
-- **SQLite in `/tmp` is demo-only.** Saved cases disappear on a cold start. Use Cloud SQL (Postgres) for anything durable, and raise `--max-instances` only after moving off SQLite.
-- **Redis is not provisioned.** Rate limits fall back to per-process memory, and OCR/audio/reminder worker jobs do not run. The public scan → explain → listen flow is unaffected.
-- **Set a budget alert** in Cloud Billing before the event. Vision and TTS calls are cheap at demo volume but not free.
+- **EXPLAIN NOTICE (`/`):** The main step-by-step notice reading room and breakdown workspace.
+- **LEGAL GUIDES (`/guide`):** Practical legal playbooks covering 12 common Indian legal and civic notice categories.
+- **FREE LEGAL AID (`/legal-aid`):** District Legal Services Authority (DLSA) finder across all 36 States and Union Territories, including nearest-office GPS lookup and free helpline access.
+- **MY CASES (`/cases`):** Optional private case vault secured with phone number OTP login, encryption at rest, deadline tracking, and document export.
+- **Top bar utility controls:**
+  - Website language selector (desktop header dropdown and quick pills).
+  - **Text A+** toggle for larger text.
+  - **Offline demo / Live** status pill showing the active engine mode.
+  - **Sign in / Account** button for OTP login.
+  - **Light / Dark** theme toggle switch.
 
 ---
 
-## Offline mode vs. Gemini live mode
+## 3. Section 1: Explain Notice Workspace (Reading Room)
 
-The app chooses its mode at startup:
+### Quick-Start Options
+- **One-click sample notices:** Try real-world examples without uploading a file using quick scenario chips (`Cheque Bounce (Rs. 1.85L)`, `Shop Rent & Eviction`, `Loan Recovery`, and `Consumer Dispute`).
+- **Downloadable sample files:** Four ready-to-download samples (`cheque-bounce-notice.png`, `rent-eviction-notice.png`, `cheque-bounce-notice.pdf`, and `rent-eviction-notice.pdf`) sit below the input panel for testing file uploads.
+- **Easy 3-Step Mode:** Optional guided mode that walks users sequentially through **1. Language**, **2. Notice**, and **3. Answer** using **Back** and **Next Step** buttons.
 
-| Mode | When | What happens |
-| --- | --- | --- |
-| `offline-demo` | `GEMINI_API_KEY` is empty | The deterministic rulebook handles analysis. Translation uses a legal phrasebook, TTS returns a soft demo WAV, STT returns a labelled demo transcript, and photo upload returns a clear "add a key" message. |
-| `live` | `GEMINI_API_KEY` is set | Gemini Vision reads photos, Gemini translates and answers, Gemini TTS speaks, and Gemini Transcribe handles dictation. If a live call fails, the response is marked `degraded` and a clearly labelled fallback is returned. |
+### Four Ways to Input a Notice
+- **Paste text:** Paste notice text directly into the text box, view a live character count, or clear the box in one click.
+- **Upload photo / PDF:**
+  - Drag and drop or select **1 PDF** (previewed inside the browser with **Fit width**, **100%**, and **Open in new tab** controls) or **1 to 5 notice photos** (automatically stitched together for multi-page notices).
+  - Supports JPEG, PNG, WEBP, HEIC/HEIF, and PDF up to 10 MB by default.
+  - Includes an **Inspect OCR Boxes** overlay button to visualize detected text blocks when Google Cloud Vision / Gemini Vision is enabled.
+- **Use camera:** Start your device camera right inside the browser, frame a printed letter, and tap **Capture & preview**. Camera video stays local until you capture and analyze.
+- **Speak notice:**
+  - Record speech directly via microphone with a live timer, audio playback preview, discard button, and **Use this transcript** control.
+  - Or upload an existing audio clip to transcribe with Gemini Transcribe (or labelled demo transcript offline).
 
-The UI always shows the current mode and labels fallback output. Mock audio is never presented as real speech.
+### What the Citizen Breakdown Shows
+Once you click **EXPLAIN THIS NOTICE >>**, a three-stage progress indicator runs and opens your answer across six dedicated result tabs and safety cards:
 
-### Gemini environment variables
+- **12 Supported Notice Categories:**
+  - `cheque_bounce` (Section 138 Negotiable Instruments Act)
+  - `rent_eviction` (Landlord / tenant / shop eviction)
+  - `loan_recovery` (Bank / NBFC / EMI recovery & SARFAESI)
+  - `consumer` (Consumer disputes / defective goods or services)
+  - `maintenance` (Housing society / building maintenance dues)
+  - `property` (Property, title, easement, or trespass notices)
+  - `employment` (Salary, termination, bond, or workplace notices)
+  - `tax` (Income tax / GST demands and intimations)
+  - `traffic_challan` (Traffic e-challans / Lok Adalat notices)
+  - `municipal_civic` (Municipal corporation / property tax / encroachment / civic notices)
+  - `cyber_dispute` (Cybercrime / bank freeze / UPI hold / IT Act notices)
+  - `generic` (General fallback explanation for any other legal paper)
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `GEMINI_API_KEY` | empty | Enables live Gemini calls. Never commit a real key. |
-| `GEMINI_MODEL` | `gemini-4-hydrogen` | Text + translation model. |
-| `GEMINI_VISION_MODEL` | `gemini-4-hydrogen` | Reads photographed notices. |
-| `GEMINI_TTS_MODEL` | `gemini-3.8-flash-tts` | Text-to-speech model. |
-| `GEMINI_STT_MODEL` | `gemini-3.5-transcribe` | Speech-to-text model. |
-| `GEMINI_LIVE_MODEL` | `gemini-4-live` | Reserved for the real-time voice stretch goal. |
-| `GEMINI_FALLBACK_MODELS` | `gemini-3.6-flash,gemini-3.5-flash` | Tried in order when the text/vision model is busy. |
-| `GEMINI_TTS_VOICE` | `Kore` | Default Gemini voice. |
-| `GEMINI_TIMEOUT` | `30` | Per-request timeout in seconds. |
+- **Authenticity & Scam Check Card:**
+  - Scans notices for high-risk fraud patterns such as "digital arrest" or video interrogation threats, demands to pay via personal UPI / QR codes / wallets, extreme 1-to-2-hour arrest panic threats, fake CBI / Customs / FedEx narcotics parcel claims, and fake online warrant-closing fees.
+  - Highlights genuine statutory indicators (such as advocate details, postal dispatch wording, and standard Indian statutory sections) and provides step-by-step verification advice in all 7 languages.
 
-Get a key from https://aistudio.google.com/apikey. The SDK is `google-genai >= 3.7.0` and uses the Interactions API (`client.interactions.create`).
+- **Master Audio Explanation Player:**
+  - Generates spoken audio in your chosen language using Gemini TTS with selectable voices (`Kore`, `Aoede`, `Puck`, `Charon`), or falls back to a labelled offline WAV plus browser device speech (`Use phone/computer voice`).
+  - Displays an interactive audio waveform with play/pause, scrubbing, and `0.75x`, `1x`, and `1.25x` playback speeds.
 
-### App and limit variables
+- **Result Tab 1 — Summary & Dates:**
+  - Plain-language **What This Notice Means** summary card with copy, full-screen expansion, **Save to My Cases**, and **Share 24h Caregiver Brief** (generates an expiring read-only link under `/share/{token}` for trusted family members).
+  - **Key facts strip** displaying extracted sender, notice date, claim amount, and detected legal section/basis.
+  - **Critical Deadlines** in India Standard Time (IST) showing exact remaining days, urgency level, date source, and one-tap `.ics` calendar download (`/api/calendar/ics`) to add reminders to Google Calendar or phone calendars.
+  - **Smart Personal Deadline Reminder** panel to set personal alert intervals (`7 days`, `3 days`, `1 day`, and due date) and test alerts in the browser.
+  - **Important Point Highlighter** displaying the notice text with color-coded phrase filters (`All Important Points`, `Money & Demands`, `Dates & Deadlines`, `Legal Sections`, `Risks & Warnings`).
+  - **Personalised Action Plan** tailored to your profile (`Senior Citizen`, `Tenant / Renter`, `Small Shopkeeper`, `Gig / Platform Worker`, `Salaried / General`) and optional personal context (e.g., partial payment made), producing a calm first step, ordered plan, mistakes to avoid, and documents to keep ready.
+  - **Immediate Next Steps checklist** with persistent completion tracking, visual progress bar, **Print**, and **Share**.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `APP_ENV` | `development` | `production` enables production defaults and HSTS over HTTPS. |
-| `APP_DEBUG` | `true` outside production | Enables Uvicorn reload when using `python main.py`. |
-| `APP_HOST` | `127.0.0.1` | Bind host for `python main.py`. |
-| `APP_PORT` | `8000` | Bind port for `python main.py`. |
-| `TRUST_PROXY` | `false` | Read `X-Forwarded-For` for rate limiting when behind a trusted proxy. |
-| `MAX_UPLOAD_MB` | `10` | PDF or photo upload limit. |
-| `MAX_PDF_PAGES` | `60` | Maximum pages read from a PDF. |
-| `MAX_TEXT_CHARS` | `50000` | Maximum pasted notice length. |
-| `MAX_TTS_CHARS` | `900` | Maximum spoken text length. |
-| `MAX_TRANSLATE_CHARS` | `5000` | Maximum translation length. |
-| `MAX_STT_MB` | `10` | Audio upload limit. |
-| `RATE_LIMIT_ANALYZE` | `30` | Analyses allowed per client per window. |
-| `RATE_LIMIT_VOICE` | `25` | Voice/translation requests per client per window. |
-| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window length. |
+- **Result Tab 2 — Written Explanation:**
+  - Distraction-free readable summary view with collapsible accordion toggle and a **Cover Whole Screen** mode (`Esc` to exit).
 
----
+- **Result Tab 3 — Ask Assistant:**
+  - Threaded Q&A panel grounded in the current notice, featuring one-tap starter questions (`What happens if I miss the deadline?`, `Which documents should I collect?`, `Can I request extra time?`), custom text questions, spoken-answer toggle, and a **Start Live Session** button for Gemini Live API audio/text sessions.
 
-## Demo flow
+- **Result Tab 4 — Reply Draft:**
+  - Pre-filled reply letter draft specific to the detected notice category.
+  - Built-in **Tailor draft with your details** form (your name, sender name, factual details) that customizes the draft via Gemini (or safe local template offline), with **Copy draft** and **Print draft** buttons.
 
-1. Open the home page. The header shows **Offline demo** unless Gemini is configured.
-2. In **Explain a notice**, choose a language, then press **Load** on one of the nine sample notices.
-3. Press **Explain this notice**. The staged status reads through parsing, distillation, and translation while the analysis runs.
-4. Review the **Citizen Breakdown**:
-   - 📌 What This Notice Means
-   - ⏳ Critical Deadlines with days remaining and the source of each date
-   - ✅ Immediate Next Steps with a persistent checklist
-5. Switch to **Original Legalese**, **Glossary**, or **Reply Draft**.
-6. Press **Load audio** for a spoken explanation. In offline mode, use **Use device voice** to hear the full text through the browser.
-7. Change the language selector. The existing analysis is re-run in the new language.
-8. Try **Upload PDF or photo** with a text-based PDF or a phone photo of a printed notice. The preview appears before analysis.
-9. Open **NyayaGuide** to read a practical guide for the selected notice type.
-10. Open **Legal Aid** and choose a state and district to find the demo DLSA entry and application steps.
-11. To keep an explanation, press **Save to My cases**. If you are signed out, the app opens **My cases** and asks for a mobile number. In development, the six-digit code is shown on screen and in the server log.
-12. Open **My cases** to see saved notices, mark deadlines done, download the original document, or create audio with the background worker.
-13. Use **Download my data** for a JSON export, or **Delete account** to start the 30-day deletion grace period. Signing in again during the grace period cancels the deletion.
+- **Result Tab 5 — Original & Translate:**
+  - Displays the full original extracted/pasted notice text side by side with an on-demand **Translate the original** panel that converts the complete raw text into your chosen language.
 
-Useful sample inputs live in `server/data/samples.json`. The PDF fixture in `tests/fixtures/sample_notice.pdf` is a one-page text PDF suitable for upload testing.
-
----
-
-## API overview
-
-All API routes are under `/api`. Errors use a consistent JSON shape:
-
-```json
-{
-  "ok": false,
-  "error": {
-    "code": "not_pdf",
-    "message": "That file does not look like a PDF.",
-    "hint": "Upload a PDF file, or paste the notice text in the text tab.",
-    "request_id": "req_…",
-    "details": null
-  }
-}
-```
-
-| Method | Route | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/health` | Health, version, mode, locales, and IST time. |
-| `GET` | `/api/bootstrap?language=mr` | Languages, notice types, samples, and client limits. |
-| `POST` | `/api/analyze` | Analyze pasted text. |
-| `POST` | `/api/analyze/upload` | Analyze a PDF or photo upload (`multipart/form-data`). Photos go through Gemini Vision, then the same rulebook. |
-| `POST` | `/api/translate` | Gemini translation or offline phrasebook fallback. |
-| `POST` | `/api/tts` | Gemini TTS speech or demo WAV fallback. |
-| `POST` | `/api/stt` | Gemini Transcribe transcription or demo transcript fallback. |
-| `GET` | `/api/guide/{notice_type}?language=ta` | NyayaGuide content for a notice type. |
-| `GET` | `/api/legal-aid/options` | States, districts, helpline, and website. |
-| `GET` | `/api/legal-aid?state=Maharashtra&district=Pune` | Matched or approximate DLSA entry. |
-| `POST` | `/api/auth/request-otp` | Send a six-digit login code. |
-| `POST` | `/api/auth/verify-otp` | Verify the code and set an HttpOnly session cookie. |
-| `GET` | `/api/auth/me` | Current account, or `null`. |
-| `POST` | `/api/auth/logout` | Revoke the current session. |
-| `GET` | `/api/auth/account/export` | Download all saved data as JSON. |
-| `DELETE` | `/api/auth/account` | Start the 30-day account deletion period. |
-| `GET` | `/api/cases` | List the signed-in user's saved cases. |
-| `POST` | `/api/cases/text` | Analyze and save pasted notice text. |
-| `POST` | `/api/cases/upload` | Analyze and save a PDF (`multipart/form-data`). |
-| `GET` | `/api/cases/{id}` | Case detail with analysis, documents, and deadlines. |
-| `PATCH` | `/api/cases/{id}` | Change the title or status. |
-| `DELETE` | `/api/cases/{id}` | Start the deletion grace period for a case. |
-| `GET` | `/api/cases/{id}/documents/{document_id}/download` | Download the original document. |
-| `PATCH` | `/api/deadlines/{id}` | Mark a deadline pending, done, or dismissed. |
-| `POST` | `/api/jobs/tts` | Queue audio in the background. |
-| `GET` | `/api/jobs/{id}` | Background job status. |
-| `GET` | `/api/jobs/{id}/audio` | Download encrypted-at-rest audio once ready. |
-
-The public analysis routes (`/api/analyze`, `/api/analyze/upload`) stay stateless and never save a document. Saving is a separate, explicit signed-in action through `/api/cases/*`.
-
-Notice type IDs:
-
-`cheque_bounce`, `rent_eviction`, `loan_recovery`, `consumer`, `maintenance`, `property`, `employment`, `tax`, `generic`.
-
-Language codes:
-
-`en`, `hi`, `mr`, `gu`, `ta`, `te`, `bn`.
-
-### Example: analyze pasted text
-
-```bash
-curl -sS http://127.0.0.1:8000/api/analyze \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "text": "LEGAL NOTICE UNDER SECTION 138 OF THE NEGOTIABLE INSTRUMENTS ACT, 1881. You issued a cheque for Rs. 1,85,000 which was returned unpaid. Pay within 15 days of receipt of this notice, failing which criminal proceedings will be initiated.",
-    "language": "mr",
-    "source_name": "Pasted notice"
-  }'
-```
-
-### Example: analyze a PDF
-
-```bash
-curl -sS http://127.0.0.1:8000/api/analyze/upload \
-  -F 'file=@tests/fixtures/sample_notice.pdf;type=application/pdf' \
-  -F 'language=en'
-```
-
-### Example: sign in and save a case
-
-In development the response includes `dev_code`. In production the code is sent by SMS.
-
-```bash
-# 1. Request a code
-curl -sS http://127.0.0.1:8000/api/auth/request-otp \
-  -H 'Content-Type: application/json' \
-  -d '{"phone":"9876543210"}'
-
-# 2. Verify it and keep the session cookie
-curl -sS -c cookies.txt http://127.0.0.1:8000/api/auth/verify-otp \
-  -H 'Content-Type: application/json' \
-  -d '{"phone":"9876543210","code":"123456"}'
-
-# 3. Save a notice
-curl -sS -b cookies.txt http://127.0.0.1:8000/api/cases/text \
-  -H 'Content-Type: application/json' \
-  -d '{"text":"LEGAL NOTICE UNDER SECTION 138 ... Pay within 15 days ...","language":"en"}'
-
-# 4. List saved cases
-curl -sS -b cookies.txt http://127.0.0.1:8000/api/cases
-```
-
-### Example: find a DLSA
-
-```bash
-curl -sS 'http://127.0.0.1:8000/api/legal-aid?state=Maharashtra&district=Pune'
-```
+- **Result Tab 6 — Word Meanings:**
+  - Glossary decoding formal legal terminology found in the notice into simple everyday definitions.
 
 ---
 
-## Project structure
+## 4. Section 2: Voice Helper Chatbot
 
-```text
-.
-├── main.py                     # python main.py launcher + uvicorn main:app entry point
-├── requirements.txt
-├── Dockerfile                  # Cloud Run image
-├── .env.example
-├── AGENTS.md                   # rules for AI coding agents
-├── docs/
-│   └── hackathon-submission.md # theme, Gemini mapping, demo script, checklist
-├── server/
-│   ├── main.py                 # FastAPI app, middleware, static files, error pages
-│   ├── config.py               # environment-driven settings
-│   ├── security.py             # Fernet encryption, phone/OTP/session helpers
-│   ├── db.py                   # SQLAlchemy engine, Base, sessions, init
-│   ├── db_models.py            # users, cases, documents, deadlines, jobs, audit
-│   ├── jobs.py                 # arq queue helpers
-│   ├── worker.py               # OCR, audio, reminder, and purge worker
-│   ├── errors.py               # typed citizen-safe errors
-│   ├── models.py               # Pydantic request/response contracts
-│   ├── routers/
-│   │   ├── api.py              # public analysis, guide, legal-aid routes
-│   │   ├── auth.py             # OTP login and account lifecycle
-│   │   ├── cases.py            # saved cases, documents, deadlines
-│   │   ├── jobs.py             # background job status and audio
-│   │   └── deps.py             # signed-in user dependencies
-│   ├── services/
-│   │   ├── simplifier.py       # detection, extraction, deadlines, localized response
-│   │   ├── document_parser.py  # defensive in-memory PDF parsing
-│   │   ├── ocr.py              # pdfium + Tesseract OCR
-│   │   ├── gemini_service.py   # Gemini vision, translation, TTS, STT + offline fallbacks
-│   │   ├── localization.py     # locale loading and normalization
-│   │   ├── content.py          # samples, NyayaGuide, legal-aid directory
-│   │   ├── audio.py            # generated demo WAV
-│   │   ├── auth.py             # OTP, sessions, export, account deletion
-│   │   ├── cases.py            # saving, encrypting, and deleting cases
-│   │   ├── audit.py            # append-only audit helper
-│   │   ├── reminders.py        # due-deadline SMS reminders
-│   │   ├── purge.py            # grace-period purge and audit de-identification
-│   │   ├── object_store.py     # encrypted local / S3 object storage
-│   │   ├── sms.py              # console / MSG91 SMS delivery
-│   │   └── ratelimit.py        # Redis sliding-window limiter with memory fallback
-│   └── data/
-│       ├── locales/            # en, hi, mr, gu, ta, te, bn
-│       ├── samples.json
-│       ├── guides.json
-│       └── legal_aid.json
-├── templates/
-│   ├── index.html
-│   └── error.html
-├── static/
-│   ├── css/styles.css
-│   ├── js/app.js
-│   ├── js/theme-init.js
-│   └── favicon.svg
-├── scripts/
-│   └── smoke_test.py
-└── tests/
-    ├── test_core.py
-    └── fixtures/
-        ├── sample_notice.pdf
-        └── sample_notice.txt
-```
+Available both as an embedded high-contrast section on the main page and as a floating **Voice Helper** drawer accessible from anywhere on the site:
 
-### How the analysis works
-
-1. **Normalize and parse.** Pasted text is trimmed. PDFs are read in memory, checked for size/type/pages, extracted with `pypdf`, and normalized so wrapped words and numbers are reconstructed.
-2. **Detect the notice type.** A weighted rulebook scores legal phrases, statutes, and remedies across nine categories.
-3. **Extract facts.** Dates, notice date, amount (including Indian grouping and PDF line wraps), sender, and response deadline are pulled out with guarded regular expressions.
-4. **Build the citizen answer.** The selected locale supplies the summary frame, deadline labels, checklist steps, glossary, and reply draft. Deadlines are calculated in IST and include the source of the date.
-5. **Render safely.** The frontend inserts every API/user string with `textContent`, never `innerHTML`.
-
-The rulebook is deliberately deterministic: it works without an API key, produces repeatable demo results, and does not send the notice to an LLM.
-
-### How saving and background work fit in
-
-1. **Sign in.** A six-digit code creates or finds the account by phone hash, then sets an HttpOnly cookie.
-2. **Save.** The analysis is serialized and encrypted, each deadline becomes a row, and the original is encrypted into the object store (or kept as encrypted text for pasted notices).
-3. **Scanned PDFs.** An image-only PDF is stored and queued. The worker renders pages with `pypdfium2`, runs Tesseract, writes the extracted text back, re-runs the rulebook, and replaces the placeholder analysis.
-4. **Audio.** The background TTS job calls Gemini TTS (or the labelled demo tone), encrypts the audio, stores it, and serves it only to the owner after the job completes.
-5. **Reminders.** A 15-minute cron job checks pending deadlines at 7, 3, 1, and 0 days. The unique constraint on `(deadline_id, offset_days, channel)` prevents duplicate sends.
-6. **Deletion.** A daily cron job hard-deletes rows and objects past their grace period, then de-identifies audit rows older than the retention window.
+- **Voice input button (`TAP & SPEAK YOUR QUESTION`):** Records your spoken question and answers in your currently selected website language.
+- **Auto-speak toggle (`Always read answers aloud`):** Reads answers back automatically when enabled.
+- **One-tap quick intent chips:** Instant buttons to **Explain my notice simply**, **What is my last date?**, **Take me to Free Legal Aid**, **Help me upload a photo**, or **Call free helpline 15100**.
+- **Typed question bar:** Type any simple question and submit with **ASK >>** if you prefer typing over speaking.
+- **Direct government aid shortcuts:** Quick links beside the chat to dial **15100** (free NALSA helpline) and open **Pune DLSA Map** directly in Google Maps.
 
 ---
 
-## Privacy and safety
+## 5. Section 3: Legal Guides (`/guide`)
 
-- **Saved only with consent.** Public analysis is stateless. A PDF or pasted notice is stored only when a signed-in user presses **Save to My cases**.
-- **Encrypted at rest.** Phone numbers, case titles, full analyses, extracted text, and stored documents are encrypted with Fernet. Postgres stores ciphertext; the object store receives only encrypted bytes. The key is in `.env` or a secret manager, never in the repository.
-- **No plaintext lookup values.** Phone numbers are found by an HMAC-SHA256 keyed hash, not by the number itself. OTPs and session tokens are also stored only as hashes.
-- **Short-lived sessions.** Login uses an opaque HttpOnly, `SameSite=Lax` cookie. The raw token is never stored server-side. Sessions expire after 30 days and can be revoked.
-- **Deletion and retention.** Deleting a case or account hides it immediately and starts a 30-day grace period. A daily worker removes database rows and encrypted objects after the grace period, then de-identifies old audit rows. Users can export a JSON copy at any time.
-- **Audit without content.** Audit rows record actions, hashed IP addresses, and safe metadata, never notice text or phone numbers.
-- **Background work.** OCR, audio, and reminders run in a separate `arq` worker. Reminders are skipped for deleted accounts and cases.
-- **Gemini is explicit.** The local server does not call Gemini for analysis. Photo reading, translation, speech, and transcription are separate actions. When configured, only the photo, text, or audio needed for that action is sent.
-- API responses are `Cache-Control: no-store`.
-- The app never renders user text with `innerHTML`.
-- Rate limits use Redis when available; development falls back to per-process memory. A production deployment should always run Redis.
-- The demo legal-aid directory is indicative. Always call **15100** or the local DLSA to confirm the address, phone number, and hours.
+- Covers all **12 notice categories** in all **7 languages**.
+- Selecting a notice type and clicking **Open guide >>** displays:
+  - Plain-language overview and a localized summary in your chosen language.
+  - Ordered checklist (**What to do, in order**).
+  - Required paperwork (**Documents to collect**).
+  - Escalation stages (**Timeline**).
+  - Pitfalls to avoid (**Common mistakes**).
+  - Warning triggers (**When to call a lawyer**).
+  - Key arguments to include (**Points for your reply**) and safety disclaimer.
 
 ---
 
-## Error handling
+## 6. Section 4: Free Legal Aid Finder (`/legal-aid`)
 
-The backend distinguishes expected, citizen-safe errors (`AppError`, `DocumentError`, `RateLimitError`) from unexpected failures. Expected errors keep their friendly message and hint. Unexpected failures are logged with a request ID and returned as a generic 500 message without internal details.
-
-The frontend wraps every request in one `api()` helper with a timeout and a single error shape. Network failures, timeouts, 4xx responses, and malformed JSON all become an on-screen alert and toast. When a new analysis fails, the previous result is kept visible.
-
-PDF-specific failures are explained directly:
-
-- empty file
-- not a PDF
-- too large
-- password-protected
-- damaged/unreadable
-- no pages
-- scanned image with no selectable text
-- pages that could not be extracted
-
-Scanned PDFs tell the citizen to copy the text or use a phone text scanner instead.
+- **36 States & Union Territories directory:** Select a state and district, or type a district manually if it is not listed.
+- **One-tap shortcuts:**
+  - **Use My Location:** Finds the nearest DLSA center by GPS coordinates across 12 mapped DLSA locations (`/api/legal-aid/nearest`).
+  - **Quick fill: Pune:** Instantly pre-fills Maharashtra / Pune for local testing and demonstrations.
+- **Actionable output card:**
+  - Shows office name, address, phone number, localized working hours, Google Maps directions link, direct **15100** dial button, and NALSA website link (`nalsa.gov.in`).
+  - Lists eligibility criteria under NALSA rules, documents to carry, and step-by-step application instructions in all 7 languages.
 
 ---
 
-## Limitations and next steps
+## 7. Section 5: My Cases, Accounts & Privacy (`/cases`)
 
-- The analysis engine is a curated rulebook for nine notice families, not a general legal AI. Unfamiliar notices get a generic explanation and a warning.
-- The legal-aid directory is a demo dataset, not a live government feed.
-- NyayaGuide articles are English-first with a localized native summary. Full article translation would be the next content milestone.
-- Live Gemini behavior depends on API access, quotas, and model availability. Offline fallbacks keep the demo usable.
-- Tables are created with `Base.metadata.create_all()` today. Add Alembic migrations before the first production schema change.
-- OTP delivery defaults to the console. A real deployment must configure MSG91 (or another provider), disable `OTP_DEV_MODE`, and run behind HTTPS so the session cookie is `Secure`.
-- The local object store is suitable for one machine. Use the S3 adapter for a multi-instance deployment.
-- For production, also add backup/restore drills, a shared Redis instance, structured request logging/telemetry, and a reviewed legal-content workflow.
+- **Private by default:** Public `/api/analyze` and `/api/analyze/upload` requests run in memory and discard data immediately after responding.
+- **Phone + OTP authentication:**
+  - Enter a 10-digit Indian mobile number to receive a 6-digit one-time code (`/api/auth/request-otp`).
+  - In development (`OTP_DEV_MODE=true`, `SMS_PROVIDER=console`), the code is shown on screen and in logs; in production (`SMS_PROVIDER=msg91`), codes are delivered via SMS.
+  - Verifying creates an HttpOnly, `SameSite=Lax` session cookie storing only a token hash on the server.
+- **Encryption at rest:**
+  - Phone numbers, case titles, analyses, extracted notice text, uploaded documents, and generated audio are encrypted with **Fernet** (`APP_ENCRYPTION_KEY`) before hitting Postgres or object storage (`data/objects/` locally or S3/MinIO/R2).
+  - Phone numbers are indexed using an HMAC-SHA256 keyed lookup hash rather than plaintext.
+- **Case & deadline management:**
+  - View saved cases, inspect deadlines, mark deadlines as pending/done/dismissed, download original encrypted documents, and trigger background audio generation.
+  - **Download my data** exports your account data as JSON; **Delete account** or **Delete case** hides records immediately, starts a 30-day grace period (cancelled if you sign in again before expiry), and purges records cleanly afterward.
+- **Optional background workers (`arq` + Redis):**
+  - Handles Tesseract OCR (`pypdfium2` + `tesseract`) for image-only scanned PDFs, asynchronous TTS generation, deadline SMS reminders (`7`, `3`, `1`, and `0` days before due date), and scheduled purge/de-identification of old audit rows.
+  - If Postgres or Redis is not running, the public explainer, guides, legal aid, scam check, and caregiver sharing continue working seamlessly using in-memory fallback rate limits.
 
 ---
 
-## License and attribution
+## 8. Quick Start (Local Setup)
 
-Built for **Build with Gemini: Pune Metro Edition** (GDG Pune, 5 December 2026), in the **Civic/Community** theme. The legal explanations are educational demo content. Google Gemini provides vision, translation, text-to-speech, and transcription when configured. Fonts are loaded from Google Fonts with local serif/sans fallbacks when the network is unavailable.
+### Prerequisites
+- Python 3.11+ (tested with Python 3.13 in `venv`)
+- Optional for saved accounts/workers: PostgreSQL 17, Redis, Tesseract OCR, and Poppler
+
+### Step-by-Step Setup
+
+1. **Create and activate a virtual environment**
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
+   On Windows PowerShell:
+   ```powershell
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+   ```
+
+2. **Install dependencies**
+   ```bash
+   python -m pip install --upgrade pip
+   python -m pip install -r requirements.txt
+   ```
+
+3. **Create local configuration**
+   ```bash
+   cp .env.example .env
+   ```
+   - Leave `GEMINI_API_KEY` empty to run immediately in **offline demo mode**.
+   - To enable live Gemini features, get a key from Google AI Studio (`https://aistudio.google.com/apikey`) and add it to `.env` (or run `./venv/bin/python scripts/set_gemini_key.py`). Never commit `.env` or `.dev_secret`.
+
+4. **Start the web server**
+   ```bash
+   ./venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8000
+   ```
+   - Or run `python main.py` for development reload mode.
+   - Open `http://127.0.0.1:8000/` in your browser.
+   - Interactive API docs are at `http://127.0.0.1:8000/api/docs`.
+
+5. **Optional: Enable Saved Cases & Background Workers**
+   - Install and start Postgres and Redis (example on macOS with Homebrew):
+     ```bash
+     brew install postgresql@17 redis tesseract poppler
+     brew services start postgresql@17
+     brew services start redis
+     createuser --encrypted --pwprompt nyayadost
+     createdb --owner=nyayadost nyayadost
+     ```
+   - Set a persistent `APP_ENCRYPTION_KEY` in `.env` for non-ephemeral environments:
+     ```bash
+     ./venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+     ```
+   - Run the API server in terminal 1 and the `arq` worker in terminal 2:
+     ```bash
+     ./venv/bin/python -m uvicorn server.main:app --host 127.0.0.1 --port 8000 --reload
+     ./venv/bin/arq server.worker.WorkerSettings
+     ```
+
+---
+
+## 9. Configuration Reference
+
+### Gemini & Vision Environment Variables
+- `GEMINI_API_KEY`: Enables live Gemini calls (default: empty -> `offline-demo` mode).
+- `GEMINI_MODEL`: Primary text/analysis assistant model (default: `gemini-4-hydrogen`).
+- `GEMINI_VISION_MODEL`: Vision model for uploaded/captured photos (default: `gemini-4-hydrogen`).
+- `GEMINI_TTS_MODEL`: Speech generation model (default: `gemini-3.8-flash-tts`).
+- `GEMINI_STT_MODEL`: Speech transcription model (default: `gemini-3.5-transcribe`).
+- `GEMINI_LIVE_MODEL`: Live multimodal conversation model (default: `gemini-4-live`).
+- `GEMINI_FALLBACK_MODELS`: Comma-separated fallback list tried on `503`/timeout (default: `gemini-3.6-flash,gemini-3.5-flash`).
+- `GEMINI_TTS_VOICE`: Default speaker voice (`Kore`).
+- `GEMINI_TIMEOUT`: Per-call timeout in seconds (code default `8.0`; `.env.example` sets `30`).
+- `GOOGLE_CLOUD_VISION_API_KEY`: Optional Cloud Vision API key for bounding-box OCR overlay inspection.
+
+### Application, Upload & Rate-Limit Variables
+- `APP_ENV`: `development` or `production` (default: `development`; enables `Secure` cookies/HSTS in production).
+- `APP_HOST` / `APP_PORT`: Server bind host and port (defaults: `127.0.0.1`, `8000`).
+- `APP_TIMEZONE`: Timezone for deadline countdowns (default: `Asia/Kolkata`).
+- `MAX_UPLOAD_MB` / `MAX_PDF_PAGES`: Document limits (defaults: `10` MB, `60` pages).
+- `MAX_TEXT_CHARS` / `MAX_TRANSLATE_CHARS` / `MAX_TTS_CHARS`: Text length caps (defaults: `50000`, `5000`, `900`).
+- `RATE_LIMIT_ANALYZE` / `RATE_LIMIT_VOICE` / `RATE_LIMIT_WINDOW_SECONDS`: Sliding-window limits (defaults: `30`, `25` per `60` seconds).
+- `DATABASE_URL` / `REDIS_URL`: Persistence and queue URLs.
+- `OBJECT_STORE`: `local` (`data/objects/`) or `s3` (AWS S3 / MinIO / Cloudflare R2).
+- `SMS_PROVIDER` / `OTP_DEV_MODE`: `console` + `true` for local dev, `msg91` + `false` for production SMS.
+
+---
+
+## 10. API Endpoints Reference
+
+All API responses return structured JSON; errors include `ok: false` and `{ code, message, hint, request_id, details }`.
+
+### Public Explainer, Guides, Legal Aid & Interactive Routes
+- `GET /api/health` — Server version, mode (`live` or `offline-demo`), active locales, and IST time.
+- `GET /api/bootstrap?language=mr` — Languages, notice types, samples, and upload limits.
+- `POST /api/analyze` — Stateless deterministic analysis of pasted notice text.
+- `POST /api/analyze/upload` — Stateless analysis of a PDF or notice photo upload.
+- `POST /api/analyze/multi-upload` — Multi-photo upload (up to 5 pages) stitched into a single analysis.
+- `POST /api/scam-check` — Fraud red-flag and authenticity signal detector.
+- `POST /api/translate` — Gemini translation or offline legal phrasebook fallback.
+- `POST /api/tts` — Gemini TTS audio or labelled offline WAV tone fallback.
+- `POST /api/stt` — Gemini Transcribe speech-to-text or demo transcript fallback.
+- `POST /api/ask` — Notice-grounded Q&A assistant.
+- `POST /api/reply/customize` — Tailors a reply draft with citizen facts and names.
+- `POST /api/guide/personalized` — Builds a profile-specific action plan (`senior_citizen`, `tenant`, `shopkeeper`, `gig_worker`, `salaried`).
+- `POST /api/vision/inspect` — Extracts bounding-box layout blocks for notice image inspection.
+- `POST /api/live/token` & `WS /api/live/ws` — Ephemeral token setup and WebSocket relay for Gemini Live sessions.
+- `GET /api/guide/{notice_type}?language=ta` — Legal guide for a notice type.
+- `GET /api/legal-aid/options` — Complete list of 36 states/UTs and districts.
+- `GET /api/legal-aid?state=...&district=...` — Matched or fallback DLSA center info and localized steps.
+- `GET /api/legal-aid/nearest?lat=...&lon=...` — Nearest coordinate-mapped DLSA center.
+- `POST /api/share/summary` & `GET /share/{token}` — Creates and views a 24-hour read-only Family Caregiver summary brief.
+- `GET /api/calendar/ics` — Generates a downloadable `.ics` calendar deadline reminder.
+- `GET /api/demo/telemetry` — Runtime mode and capability telemetry.
+
+### Account, Saved Cases & Background Jobs Routes
+- `POST /api/auth/request-otp` / `POST /api/auth/verify-otp` — Request and verify 6-digit phone OTP.
+- `GET /api/auth/me` / `POST /api/auth/logout` — Current user session lookup and sign-out.
+- `GET /api/auth/account/export` / `DELETE /api/auth/account` — Export saved user data as JSON or initiate 30-day account deletion.
+- `GET /api/cases` / `POST /api/cases/text` / `POST /api/cases/upload` — List saved cases or save text/file analysis.
+- `GET /api/cases/{id}` / `PATCH /api/cases/{id}` / `DELETE /api/cases/{id}` — Inspect, rename/update, or delete a saved case.
+- `GET /api/cases/{id}/documents/{document_id}/download` / `DELETE /api/cases/{id}/documents/{document_id}` — Download or remove stored case documents.
+- `PATCH /api/deadlines/{id}` — Update deadline status (`pending`, `done`, `dismissed`).
+- `POST /api/jobs/tts` / `GET /api/jobs` / `GET /api/jobs/{id}` / `GET /api/jobs/{id}/audio` — Enqueue, poll, and download background encrypted TTS audio.
+
+---
+
+## 11. Project Structure
+
+- `main.py` — Entry launcher for `python main.py` and Uvicorn `main:app`.
+- `Dockerfile`, `.dockerignore`, `.gcloudignore` — Container build and Cloud Run deployment config.
+- `.env.example` — Template for local environment variables.
+- `server/`
+  - `main.py` — FastAPI application, security headers middleware, SPA page routes, shared brief page `/share/{token}`, and citizen-friendly error handlers.
+  - `config.py` — Environment settings loader.
+  - `models.py` & `errors.py` — Pydantic API contracts and structured error types.
+  - `db.py`, `db_models.py`, `security.py`, `jobs.py`, `worker.py` — SQLAlchemy models, Fernet encryption, OTP/session hashing, and `arq` background worker tasks.
+  - `routers/` — `api.py`, `auth.py`, `cases.py`, `jobs.py`, `deps.py`.
+  - `services/` — `simplifier.py` (deterministic legal analyzer), `document_parser.py` (in-memory PDF parser), `ocr.py`, `gemini_service.py`, `vision_service.py`, `scam_check.py`, `share_store.py`, `content.py`, `localization.py`, `audio.py`, `auth.py`, `cases.py`, `audit.py`, `reminders.py`, `purge.py`, `object_store.py`, `sms.py`, `ratelimit.py`.
+  - `data/` — `locales/` (`en`, `hi`, `mr`, `gu`, `ta`, `te`, `bn`), `samples.json`, `guides.json`, `legal_aid.json`, `i18n_backend.json`.
+- `templates/` — `index.html` and `error.html`.
+- `static/` — `css/styles.css`, `js/app.js`, `js/i18n.js`, `js/page-init.js`, `js/theme-init.js`, `favicon.svg`, `manifest.json`, `sw.js`, and `samples/`.
+- `scripts/` — `smoke_test.py`, `make_sample_notices.py`, `set_gemini_key.py`.
+- `tests/` — `test_core.py`, `test_accounts.py`, and `fixtures/`.
+- `docs/` — `gemini-setup-and-deploy.md` and `hackathon-submission.md`.
+
+---
+
+## 12. Testing and Deployment
+
+### Run Automated Checks
+- **Unit test suite:**
+  ```bash
+  ./venv/bin/python -m unittest discover -s tests -v
+  ```
+- **End-to-end API smoke suite (starts an ephemeral server automatically):**
+  ```bash
+  ./venv/bin/python scripts/smoke_test.py
+  ```
+- **Test against a running local server:**
+  ```bash
+  ./venv/bin/python scripts/smoke_test.py --base-url http://127.0.0.1:8000
+  ```
+
+### Deploy to Google Cloud Run
+- Full setup, Secret Manager commands, billing prerequisites, and troubleshooting steps are documented in [`docs/gemini-setup-and-deploy.md`](docs/gemini-setup-and-deploy.md).
+- Basic one-command deployment flow:
+  1. Enable `run.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`, and `secretmanager.googleapis.com`.
+  2. Store `gemini-api-key` and `app-encryption-key` in Google Secret Manager.
+  3. Deploy via `gcloud run deploy --source . --region asia-south1 --allow-unauthenticated ...` using the repository `Dockerfile`.
