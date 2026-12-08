@@ -554,31 +554,12 @@ def _localize_guide_response(res: GuideResponse, code: str) -> GuideResponse:
 
 
 def _localize_legal_aid_response(res: LegalAidResponse, code: str) -> LegalAidResponse:
-    if code == "en" or not get_settings().gemini_configured:
+    # Core eligibility, documents, hours, and application steps are already natively
+    # translated deterministically via i18n_backend.json inside content.py.
+    if code == "en" or not get_settings().gemini_configured or not res.note:
         return res
-    flat: list[str] = [res.dlsa_name, res.hours, res.note]
-    n_el = len(res.eligibility)
-    flat.extend(res.eligibility)
-    n_doc = len(res.documents)
-    flat.extend(res.documents)
-    flat.extend(res.application_steps)
-    tr = get_gemini_service().translate_strings(flat, code)
-    idx = 3
-    new_el = tr[idx : idx + n_el]
-    idx += n_el
-    new_doc = tr[idx : idx + n_doc]
-    idx += n_doc
-    new_steps = tr[idx:]
-    return res.model_copy(
-        update={
-            "dlsa_name": tr[0],
-            "hours": tr[1],
-            "note": tr[2],
-            "eligibility": new_el,
-            "documents": new_doc,
-            "application_steps": new_steps,
-        }
-    )
+    translated_note = get_gemini_service().translate_strings([res.note], code)[0]
+    return res.model_copy(update={"note": translated_note or res.note})
 
 
 @router.get("/guide/{notice_type}", response_model=GuideResponse)
@@ -609,7 +590,7 @@ def legal_aid(
     language: str = Query(default="en", max_length=20),
 ) -> LegalAidResponse:
     code = _resolve_language(language)
-    return _localize_legal_aid_response(find_legal_aid(state, district), code)
+    return _localize_legal_aid_response(find_legal_aid(state, district, code), code)
 
 
 @router.get("/legal-aid/nearest", response_model=LegalAidResponse)
@@ -619,7 +600,7 @@ def legal_aid_nearest(
     language: str = Query(default="en", max_length=20),
 ) -> LegalAidResponse:
     code = _resolve_language(language)
-    return _localize_legal_aid_response(find_nearest_legal_aid(lat, lon), code)
+    return _localize_legal_aid_response(find_nearest_legal_aid(lat, lon, code), code)
 
 
 @router.post("/scam-check", response_model=ScamCheckResponse)
@@ -628,22 +609,15 @@ def scam_check(payload: ScamCheckRequest, request: Request) -> ScamCheckResponse
     _enforce_rate_limit(request, "analyze", settings.rate_limit_analyze)
     code = _resolve_language(payload.language)
     res = check_notice_authenticity(payload.text, code)
-    summary = res.summary
     signals = list(res.signals)
-    steps = list(res.verification_steps)
-    if code != "en" and settings.gemini_configured:
-        flat = [summary] + signals + steps
-        tr = get_gemini_service().translate_strings(flat, code)
-        summary = tr[0]
-        n_sig = len(signals)
-        signals = tr[1 : 1 + n_sig]
-        steps = tr[1 + n_sig :]
+    if signals and code != "en" and settings.gemini_configured:
+        signals = get_gemini_service().translate_strings(signals, code)
     return ScamCheckResponse(
         risk_level=cast(Any, res.risk_level),
         score=res.score,
         signals=signals,
-        verification_steps=steps,
-        summary=summary,
+        verification_steps=list(res.verification_steps),
+        summary=res.summary,
         provider=res.provider,
         is_mock=res.is_mock,
     )

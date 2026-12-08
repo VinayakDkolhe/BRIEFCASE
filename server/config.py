@@ -209,7 +209,7 @@ def get_settings() -> Settings:
             ("gemini-3.6-flash", "gemini-3.5-flash"),
         ),
         gemini_tts_voice=_env_str("GEMINI_TTS_VOICE", "Kore"),
-        gemini_timeout=_env_float("GEMINI_TIMEOUT", 30.0, 5.0, 120.0),
+        gemini_timeout=_env_float("GEMINI_TIMEOUT", 8.0, 4.0, 120.0),
         google_cloud_vision_api_key=_env_str("GOOGLE_CLOUD_VISION_API_KEY", ""),
         max_upload_mb=_env_int("MAX_UPLOAD_MB", 10, 1, 50),
         max_pdf_pages=_env_int("MAX_PDF_PAGES", 60, 1, 300),

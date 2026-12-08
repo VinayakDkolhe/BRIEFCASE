@@ -362,7 +362,17 @@ _APPLICATION_STEPS = (
 )
 
 
-def find_legal_aid(state: str, district: str) -> LegalAidResponse:
+@lru_cache(maxsize=1)
+def _load_backend_i18n() -> dict[str, Any]:
+    path = get_settings().data_dir / "i18n_backend.json"
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else {}
+    except (OSError, ValueError, json.JSONDecodeError):
+        return {}
+
+
+def find_legal_aid(state: str, district: str, language: str = "en") -> LegalAidResponse:
     directory = _load_legal_aid()
     state_clean = state.strip()[:80] or "Your state"
     district_clean = district.strip()[:80] or "Your district"
@@ -416,20 +426,31 @@ def find_legal_aid(state: str, district: str) -> LegalAidResponse:
         else f"{directory.helpline} (free national legal aid helpline)"
     )
 
+    code = normalize_language(language)
+    extra = _load_backend_i18n().get("legal_aid", {}).get(code, {})
+    dlsa_prefix = str(extra.get("dlsa_prefix") or "District Legal Services Authority,")
+    hours_text = str(
+        extra.get("hours")
+        or "Monday to Friday, 10:00 AM to 5:00 PM (confirm local hours before visiting)"
+    )
+    elig_list = list(extra.get("eligibility") or _ELIGIBILITY)
+    doc_list = list(extra.get("documents") or _DOCUMENTS)
+    step_list = list(extra.get("steps") or _APPLICATION_STEPS)
+
     return LegalAidResponse(
         matched=matched,
         state=resolved_state,
         district=resolved_district,
-        dlsa_name=f"District Legal Services Authority, {resolved_district}",
+        dlsa_name=f"{dlsa_prefix} {resolved_district}".strip(),
         address=address,
         phone=phone,
         helpline=directory.helpline,
         website=directory.website,
-        hours="Monday to Friday, 10:00 AM to 5:00 PM (confirm local hours before visiting)",
+        hours=hours_text,
         note=note,
-        eligibility=list(_ELIGIBILITY),
-        documents=list(_DOCUMENTS),
-        application_steps=list(_APPLICATION_STEPS),
+        eligibility=elig_list,
+        documents=doc_list,
+        application_steps=step_list,
     )
 
 
@@ -446,18 +467,18 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return earth_km * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
-def find_nearest_legal_aid(lat: float, lon: float) -> LegalAidResponse:
+def find_nearest_legal_aid(lat: float, lon: float, language: str = "en") -> LegalAidResponse:
     """Return the nearest mapped DLSA office based on WGS-84 coordinates."""
     directory = _load_legal_aid()
     if not directory.coordinates:
-        return find_legal_aid("Maharashtra", "Pune")
+        return find_legal_aid("Maharashtra", "Pune", language)
 
     nearest = min(
         directory.coordinates,
         key=lambda c: _haversine_km(lat, lon, c.lat, c.lon),
     )
     dist_km = _haversine_km(lat, lon, nearest.lat, nearest.lon)
-    response = find_legal_aid(nearest.state, nearest.district)
+    response = find_legal_aid(nearest.state, nearest.district, language)
     return response.model_copy(
         update={
             "note": (

@@ -1105,6 +1105,7 @@ class GeminiService:
         # A model that just returned 503 is pushed to the back for a few
         # minutes, so repeated requests skip the dead wait.
         now = time.monotonic()
+        deadline = now + max(8.0, min(18.0, self.settings.gemini_timeout * 2.1))
         cooling = {
             candidate: self._model_cooldowns.get(candidate, 0.0)
             for candidate in candidates
@@ -1112,7 +1113,9 @@ class GeminiService:
         candidates.sort(key=lambda candidate: cooling[candidate] > now)
 
         last_error: Exception | None = None
-        for candidate in candidates:
+        for idx, candidate in enumerate(candidates):
+            if idx > 0 and time.monotonic() >= deadline:
+                break
             try:
                 interaction = client.interactions.create(model=candidate, **kwargs)
             except Exception as exc:

@@ -417,10 +417,14 @@ class SuitcaseExtensionTests(unittest.TestCase):
         self.assertEqual(scam.risk_level, "high_scam_risk")
         self.assertTrue(scam.signals)
 
-        nearest = find_nearest_legal_aid(18.5204, 73.8567)
+        nearest = find_nearest_legal_aid(18.5204, 73.8567, "mr")
         self.assertTrue(nearest.matched)
         self.assertEqual(nearest.district, "Pune")
         self.assertIn("Shivajinagar", nearest.address)
+        self.assertIn("जिल्हा विधी", nearest.dlsa_name)
+
+        scam_mr = check_notice_authenticity("Pay Rs 5000 via UPI urgently.", "mr")
+        self.assertIn("फसवणूक", scam_mr.summary + " ".join(scam_mr.verification_steps))
 
         brief = create_share_summary(
             notice_title="PMC Notice",

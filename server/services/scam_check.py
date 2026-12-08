@@ -7,9 +7,12 @@ payment demands) while reminding users how to verify real notices safely.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
+from server.config import get_settings
 from server.services.localization import normalize_language
 
 _SCAM_RULES: tuple[tuple[re.Pattern[str], float, str], ...] = (
@@ -63,9 +66,20 @@ class ScamCheckResult:
     is_mock: bool = False
 
 
+@lru_cache(maxsize=1)
+def _load_scam_i18n() -> dict[str, dict[str, object]]:
+    path = get_settings().data_dir / "i18n_backend.json"
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        scam = raw.get("scam_check", {}) if isinstance(raw, dict) else {}
+        return scam if isinstance(scam, dict) else {}
+    except (OSError, ValueError, json.JSONDecodeError):
+        return {}
+
+
 def check_notice_authenticity(text: str, language: str = "en") -> ScamCheckResult:
     """Analyze notice text for common Indian scam / fake-notice patterns."""
-    normalize_language(language)
+    code = normalize_language(language)
     cleaned = (text or "").strip()
     score = 0.0
     signals: list[str] = []
@@ -111,6 +125,14 @@ def check_notice_authenticity(text: str, language: str = "en") -> ScamCheckResul
         "Never pay money to personal UPI IDs or callers claiming 'digital arrest' or police verification.",
         "Report suspected cyber/WhatsApp scams immediately to Helpline 1930 or cybercrime.gov.in (or call 15100 for legal aid).",
     ]
+    localized = _load_scam_i18n().get(code, {})
+    if isinstance(localized, dict):
+        loc_sum = localized.get(risk_level)
+        if isinstance(loc_sum, str) and loc_sum.strip():
+            summary = loc_sum
+        loc_steps = localized.get("steps")
+        if isinstance(loc_steps, list) and loc_steps:
+            steps = [str(item) for item in loc_steps]
     return ScamCheckResult(
         risk_level=risk_level,
         score=round(score, 2),
